@@ -1,0 +1,1 @@
+{"frequencies":{"onlineSeconds":30,"pullSeconds":60,"reportSeconds":20,"whitelistSeconds":15},"server":{"_note":"真实接口配置位：填服务器桥接地址与 Talk 私密同步频道 ID；不要把机器人 token、txAdmin 密码、对接密钥写进仓库。","baseUrl":"","talkChannelId":""},"updates":{"autoCheck":true,"popup":true,"sidebarDot":true,"silentDownload":false}}
