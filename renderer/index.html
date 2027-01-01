@@ -2337,7 +2337,7 @@ function rollWx(){var w=WEATHER_POOL[Math.floor(Math.random()*WEATHER_POOL.lengt
   var south=14+Math.floor(Math.random()*16);
   return{name:w.name,icon:w.icon,tip:w.tip,south:south,north:south-(3+Math.floor(Math.random()*3))}}
 var wx=null;
-function newTask(){return{name:"",enabled:false,paused:false,time:"",guildId:"",channelId:"",place:"",postal:"",division:"",sheriff:"",min:4,max:6,atMode:"none",roleId:"",weather:false,parts:[],jurs:[],zones:[],mapName:"",mapUrl:""}}
+function newTask(){return{id:"task-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8),name:"",enabled:false,paused:false,time:"",guildId:"",channelId:"",place:"",postal:"",division:"",sheriff:"",min:4,max:6,atMode:"none",roleId:"",weather:false,parts:[],jurs:[],zones:[],mapName:"",mapUrl:""}}
 var briefTasks=[newTask()];
 var briefIdx=0,briefSavedTasks=[JSON.stringify(briefTasks[0])],pickedZones=[];/* 每任务独立保存快照：只保存当前任务，其他任务未保存修改不连带下发 */
 var zones=[];
@@ -2351,6 +2351,7 @@ var mapImage=null;
 var pendingMap=null,zoneEditing=false,focusZone="";
 var briefRecords=[];
 function task(){return briefTasks[Math.min(briefIdx,briefTasks.length-1)]}
+function ensureTaskIds(){var seen={};briefTasks.forEach(function(t,i){if(!t.id||seen[t.id])t.id="task-"+Date.now().toString(36)+"-"+i+"-"+Math.random().toString(36).slice(2,8);seen[t.id]=1})}
 function storeTaskMap(){var t=task();if(!t)return;t.zones=zones;t.mapName=mapImage?mapImage.name:(t.mapName||"")}
 function loadTaskMap(){var t=task();zones=(t&&t.zones)||[];mapImage=t&&t.mapName?{name:t.mapName,url:t.mapUrl||""}:null;pendingMap=null}
 function zoneLabel(id){var z=zones.filter(function(x){return x.id===id})[0];return z&&z.name?id+" 区（"+z.name+"）":id+" 区"}
@@ -2643,7 +2644,7 @@ $$("#atModeSeg [data-at]").forEach(function(b){b.addEventListener("click",functi
   kkMarkEdit("brief");task().atMode=b.dataset.at;syncTaskUI()})});
 $("#taskAdd").addEventListener("click",function(){storeTaskMap();kkMarkEdit("brief");briefTasks.push(newTask());briefSavedTasks.push(null);briefIdx=briefTasks.length-1;loadTaskMap();syncTaskUI();toast("已新增任务，改完记得保存当前任务")});
 $("#taskCopy").addEventListener("click",function(){
-  storeTaskMap();kkMarkEdit("brief");var copy=JSON.parse(JSON.stringify(task()));copy.name=copy.name+" 副本";
+  storeTaskMap();kkMarkEdit("brief");var copy=JSON.parse(JSON.stringify(task()));copy.name=copy.name+" 副本";copy.id="task-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
   briefTasks.splice(briefIdx+1,0,copy);briefSavedTasks.splice(briefIdx+1,0,null);briefIdx++;loadTaskMap();syncTaskUI();toast("已复制当前任务");
 });
 $("#taskDelete").addEventListener("click",function(){
@@ -2695,7 +2696,7 @@ function saveBrief(){
   else toast("当前任务已保存到本地，尚未连接服务器，未下发");
 }
 function publishBriefTasks(){
-  var out=[];
+  ensureTaskIds();var out=[];
   briefTasks.forEach(function(t,i){
     if(i===briefIdx)out.push(t);
     else if(briefSavedTasks[i])out.push(JSON.parse(briefSavedTasks[i]));
@@ -3435,7 +3436,7 @@ applyReal:function(d){
    var briefDirtyNow=kkEdit.brief||JSON.stringify(task())!==briefSavedTasks[briefIdx];
    if(kkPending.brief&&kkSnap(remoteBrief)===kkPending.brief){delete kkPending.brief;briefDirtyNow=false;}
    if(!briefDirtyNow&&!kkPending.brief){
-     if(remoteBrief.tasks.length){briefTasks=remoteBrief.tasks;briefIdx=Math.min(briefIdx,briefTasks.length-1);}
+     if(remoteBrief.tasks.length){briefTasks=remoteBrief.tasks;ensureTaskIds();briefIdx=Math.min(briefIdx,briefTasks.length-1);}
      if(c.briefing.zones&&!zoneEditing&&!pendingMap)zones=c.briefing.zones;
      briefSavedTasks=briefTasks.map(function(t){return JSON.stringify(t)});kkEdit.brief=false;if(task()&&!(task().zones||[]).length&&zones.length){task().zones=zones}loadTaskMap();
    }
