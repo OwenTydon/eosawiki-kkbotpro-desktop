@@ -1730,7 +1730,8 @@ function bindSwitch(id,initial,onChange){var el=$(id);if(!el)return{get:function
 /* 名单（服务器/分组/子频道/身份组，含可见性） */
 var DIRECTORY=[];
 var talkChannel={guildId:"",channelId:""};
-var talkGuild=""; // Talk 所在服务器 id，applyReal 赋值前必须先声明（严格模式未声明赋值会抛 talkGuild is not defined）
+var talkGuild="";
+var sendGuild="",sendChannel=""; // 发送目标服务器/频道，applyReal 赋值前先声明 // Talk 所在服务器 id，applyReal 赋值前必须先声明（严格模式未声明赋值会抛 talkGuild is not defined）
 var dirUpdatedAt=null;
 function guildOf(id){return DIRECTORY.filter(function(g){return g.id===id})[0]||{id:"",name:"暂无服务器（未连接）",icon:"—",tone:"#6d8098",groups:[],channels:[],roles:[]}}
 function channelOf(g,id){return g.channels.filter(function(c){return c.id===id})[0]||{id:"",name:"暂无子频道",group:"",priv:true,visible:[],users:[]}}
@@ -3140,7 +3141,7 @@ document.addEventListener("pointerdown",function(e){
 window.__kkBridge={getBridgeKey:function(){return bridgeKey},setBridgeKey:function(k){bridgeKey=String(k||'');try{renderKey()}catch(e){}},setTx:function(url,user,tested){wlCfg.txUrl=url||'';wlCfg.txUser=user||'';wlCfg.txTested=!!tested;try{syncWlSelects()}catch(e){}},applyLinkRates:applyLinkRates,
 applyReal:function(d){
  if(d.directory&&d.directory.length){DIRECTORY=d.directory;talkGuild=d.talk?d.talk.guildId:DIRECTORY[0].id;talkChannel={guildId:talkGuild,channelId:d.talk?d.talk.channelId:""};
-  if(!guildById(sendGuild))sendGuild=DIRECTORY[0].id;var g=guildById(sendGuild);if(g&&g.channels[0])sendChannel=g.channels[0].id;}
+  var g=DIRECTORY.filter(function(x){return x.id===sendGuild})[0];if(!g){sendGuild=DIRECTORY[0].id;g=DIRECTORY[0];}if(g&&g.channels&&g.channels[0])sendChannel=g.channels[0].id;}
  if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;players=(o.players||[]).map(function(p){return{name:p.name||p.role_name||"未知角色",dept:p.job||p.dept||"",rank:p.rank||"",duty:!!p.duty,loginMin:p.online_min||p.login_min||0,color:"#22c98d"}});}
  if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind,text:e.text,ok:e.ok!==false}});
   wlRecords=(st.wl_records||[]).map(function(r){return{name:r.name,username:r.username,code:r.code||"",role:r.role,at:(r.at||0)*1000,status:r.status==="passed"?"pass":r.status==="rejected"?"reject":r.status==="history"?"wait":"wait",detail:r.detail||""}});

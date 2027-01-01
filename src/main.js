@@ -30,7 +30,7 @@ if (autoUpdater) {
   try { autoUpdater.setFeedURL({ provider: 'github', owner: 'OwenTydon', repo: 'eosawiki-kkbotpro-desktop', releaseType: 'release' }); } catch (_) {}
   autoUpdater.autoInstallOnAppQuit = false; // 只在用户点一键更新、下载完成后静默安装
   autoUpdater.on('checking-for-update', () => sendUpdate('checking'));
-  autoUpdater.on('update-available', info => sendUpdate('available', { version: info.version, notes: info.releaseNotes || '' }));
+  autoUpdater.on('update-available', info => sendUpdate('available', { version: info.version, notes: Array.isArray(info.releaseNotes) ? info.releaseNotes.map(n => n.note || '').join('\n\n') : (info.releaseNotes || '') }));
   autoUpdater.on('update-not-available', info => sendUpdate('latest', { version: info.version }));
   autoUpdater.on('download-progress', p => sendUpdate('downloading', { percent: Math.round(p.percent || 0) }));
   autoUpdater.on('update-downloaded', info => sendUpdate('downloaded', { version: info.version }));

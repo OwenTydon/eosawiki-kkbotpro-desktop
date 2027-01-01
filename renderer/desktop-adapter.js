@@ -35,13 +35,21 @@
   function renderNotes(raw) {
     const box = $('updNotes'); if (!box) return;
     box.textContent = '';
-    let text = String(raw || '').replace(/\r\n?/g, '\n')
-      .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
-      .replace(/<li[^>]*>/gi, '\n- ').replace(/<[^>]+>/g, '')
-      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-    if (!/\n\s*\n/.test(text.trim())) {
-      text = text.replace(/\s+(?=(?:修复与改进|新功能|改进|修复|下载说明|升级建议|自检|未实测)[：:])/g, '\n\n')
-                 .replace(/\s+(?=\d+[.、]\s*[\u4e00-\u9fff])/g, '\n');
+    let text = String(raw || '')
+      // GitHub Atom feed 的说明是转义过的 HTML：必须先解实体再剥标签，否则换行全丢挤成一团
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+      .replace(/\r\n?/g, '\n')
+      .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6]|ul|ol|blockquote)>/gi, '\n')
+      .replace(/<h[1-6][^>]*>/gi, '\n## ').replace(/<li[^>]*>/gi, '\n- ').replace(/<[^>]+>/g, '');
+    // 单行纯文本兜底：按 emoji 小节标题/已知标题/文件条目硬拆，绝不挤成一团
+    if ((text.match(/\n/g) || []).length < 3) {
+      text = text
+        .replace(/\s+(?=(?:⚙️|⬆️|🛠️|🎨|📥|✨|🔧|🐛|🚀)\s*[\u4e00-\u9fff])/g, '\n\n## ')
+        .replace(/\s+(?=(?:本版更新|本版重点|修复与改进|新功能|改进|修复|下载说明|升级建议|自检与未实测|自检|未实测|首次运行)(?:[：:\s]|$))/g, '\n\n## ')
+        .replace(/\s+(?=EOSA-KOOK-Bot-Pro-[\d.]+-x64-(?:Setup|Portable)\.exe[：:])/g, '\n- ')
+        .replace(/\s+(?=latest\.yml[：:])/g, '\n- ')
+        .replace(/\s+(?=\d+[.、]\s*[\u4e00-\u9fff])/g, '\n');
     }
     const inline = (parent, str) => {
       String(str).split(/(\*\*[^*]+\*\*|`[^`]+`)/g).forEach(part => {
@@ -70,7 +78,7 @@
       if ((m = line.match(/^#{1,6}\s+(.*)$/))) newSec(m[1].replace(/\*\*/g, ''));
       else if ((m = line.match(/^[-*•]\s+(.*)$/))) addItem('', m[1]);
       else if ((m = line.match(/^(\d+)[.、)]\s*(.*)$/))) addItem(m[1], m[2]);
-      else if (/^(修复与改进|新功能|改进|修复|下载说明|升级建议|自检|未实测)[：:]?$/.test(line)) newSec(line.replace(/[：:]$/, ''));
+      else if (/^(?:⚙️|⬆️|🛠️|🎨|📥|✨|🔧|🐛|🚀)?\s*(本版更新|本版重点|齿轮设置|一键更新|问题修复|界面调整|修复与改进|新功能|改进|修复|下载说明|升级建议|自检与未实测|自检|未实测)[：:]?$/.test(line)) newSec(line.replace(/[：:]$/, ''));
       else if ((m = line.match(/^(修复与改进|新功能|改进|修复|下载说明|升级建议|自检|未实测)[：:]\s*(.+)$/))) { newSec(m[1]); addPara(m[2]); }
       else addPara(line);
     });
@@ -162,11 +170,11 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
 
   // 令牌卡片动效：展开/缩小到顶栏提醒按钮 + 按钮动效
   (function(){ if(document.getElementById('kkTokenStyle'))return; var st=document.createElement('style'); st.id='kkTokenStyle'; st.textContent=
-  '#kkTokenBar{position:fixed;left:50%;bottom:24px;z-index:9999;width:min(560px,94vw);transform:translateX(-50%);transform-origin:50% 100%;background:linear-gradient(160deg,rgba(24,34,49,.98),rgba(13,18,24,.98));border:1px solid rgba(34,201,141,.5);border-radius:20px;padding:18px 20px 16px;box-shadow:0 28px 70px rgba(0,0,0,.6),0 0 0 1px rgba(34,201,141,.12),inset 0 1px 0 rgba(255,255,255,.08);color:#e8f2ec;font-size:13.5px;animation:kkTokenIn .55s cubic-bezier(.34,1.4,.5,1) both}'
-  +'@keyframes kkTokenIn{from{opacity:0;transform:translateX(-50%) translateY(34px) scale(.92)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}'
-  +'#kkTokenBar.kk-minimizing{transition:transform .5s cubic-bezier(.5,-0.1,.3,1),opacity .42s ease;transform:translateX(18vw) translateY(calc(-100vh + 120px)) scale(.12);opacity:0;pointer-events:none}'
+  '#kkTokenBar{position:fixed;left:0;right:0;margin-inline:auto;bottom:24px;z-index:9999;width:min(560px,94vw);transform-origin:50% 100%;background:linear-gradient(160deg,rgba(24,34,49,.98),rgba(13,18,24,.98));border:1px solid rgba(34,201,141,.5);border-radius:20px;padding:18px 20px 16px;box-shadow:0 28px 70px rgba(0,0,0,.6),0 0 0 1px rgba(34,201,141,.12),inset 0 1px 0 rgba(255,255,255,.08);color:#e8f2ec;font-size:13.5px;animation:kkTokenIn .55s cubic-bezier(.34,1.4,.5,1) both}'
+  +'@keyframes kkTokenIn{from{opacity:0;transform:translateY(34px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}'
+  +'#kkTokenBar.kk-minimizing{transition:transform .5s cubic-bezier(.5,-0.1,.3,1),opacity .42s ease;transform:translate(32vw,calc(-100vh + 120px)) scale(.12);opacity:0;pointer-events:none}'
   +'#kkTokenBar.kk-expanding{animation:kkTokenExpand .6s cubic-bezier(.34,1.45,.5,1) both}'
-  +'@keyframes kkTokenExpand{0%{opacity:0;transform:translateX(18vw) translateY(calc(-100vh + 120px)) scale(.12)}60%{opacity:1;transform:translateX(-50%) translateY(-8px) scale(1.02)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}'
+  +'@keyframes kkTokenExpand{0%{opacity:0;transform:translate(32vw,calc(-100vh + 120px)) scale(.12)}60%{opacity:1;transform:translateY(-8px) scale(1.02)}100%{opacity:1;transform:translateY(0) scale(1)}}'
   +'.kk-token-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}'
   +'.kk-token-ic{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#7fe7c4,#15a873);color:#04150d;font-weight:900;box-shadow:0 10px 22px rgba(34,201,141,.4);animation:bob 2.4s ease-in-out infinite}'
   +'.kk-token-title{font-size:15.5px;font-weight:900;letter-spacing:.01em}'
