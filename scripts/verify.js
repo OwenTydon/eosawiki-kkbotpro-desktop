@@ -41,7 +41,7 @@ if(!adapter.includes('kkTokenErr')||!adapter.includes('验证令牌中')){consol
 if(html.includes('talkChannel=d.talk?d.talk.channelId')){console.error('talkChannel corrupted to string');process.exit(1)}
 console.log('verify token connect ok');
 
-if(!html.includes('taskPauseBtn')||!html.includes('已暂停')||!html.includes('!t.paused')){console.error('brief pause missing');process.exit(1)}
+if(!html.includes('taskPauseSw')||!html.includes('已暂停')||!html.includes('!t.paused')){console.error('brief pause missing');process.exit(1)}
 console.log('verify brief pause ok');
 
 if(!html.includes('rec-sticky-group')||html.includes('.rec-card{position:sticky')){console.error('rec sticky group missing');process.exit(1)}
@@ -138,3 +138,5 @@ for(const k of ['hist:',"历史记录","状态未知","stTag[r.st]||stTag.unknow
   if(!html.includes(k)){console.error('wl chinese status missing',k);process.exit(1)}}
 if(html.includes('stTag[r.st]+"</div>"')||html.includes('status:r.status==="passed"')){console.error('wl undefined mapping back');process.exit(1)}
 console.log('verify v0.1.9 wl chinese status ok');
+if(html.includes('id="taskPauseBtn"')||!html.includes('class="switch" id="taskPauseSw"')){console.error('pause switch missing');process.exit(1)}
+console.log('verify pause switch ok');

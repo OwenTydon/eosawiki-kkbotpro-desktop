@@ -1165,7 +1165,7 @@ body.light #updNotes code{color:var(--green2)}
               <div class="seg" id="atModeSeg"><button data-at="none">不 @</button><button data-at="all">@全体成员</button><button data-at="role">@某个身份组</button></div>
               <div id="atRoleWrap" style="display:none"><label class="fl" for="taskRole">选择身份组（来自目标服务器）</label><select class="inp" id="taskRole" data-caption="选择身份组"><option>加载中</option></select></div>
               <div class="sw-row"><div><b>启用这个任务</b><p>停用期间不会发送，倒计时跳到下一个启用任务。</p></div><button class="switch" id="taskEnabledSw" aria-label="启用这个任务"></button></div>
-              <div class="sw-row"><div><b>暂停这个任务</b><p id="taskPauseDesc">暂停后不自动发送，恢复后按原时间继续。</p></div><button class="mini-btn" id="taskPauseBtn">暂停任务</button></div>
+              <div class="sw-row"><div><b>暂停这个任务</b><p id="taskPauseDesc">关：正常发送。开：已暂停，不自动发送，关掉即恢复。</p></div><button class="switch" id="taskPauseSw" aria-label="暂停这个任务"></button></div>
               <div class="sw-row"><div><b>随机天气</b><p>天气行出现在值班警长下、巡逻区域上；关闭则整行消失、编号顺延。</p></div><button class="switch" id="taskWeatherSw" aria-label="随机天气"></button></div>
               <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:6px">
                 <button class="mini-btn" id="wxRoll">随机一版天气看看</button>
@@ -2602,6 +2602,9 @@ $("#zoneMax").addEventListener("change",function(){kkMarkEdit("brief");task().ma
 $("#wxRoll").addEventListener("click",function(){kkMarkEdit("brief");wx=rollWx();renderBriefPreview();toast("已随机一版天气："+wx.name)});
 var taskEnabledSw=bindSwitch("#taskEnabledSw",true,function(v){kkMarkEdit("brief");task().enabled=v;toast(v?"任务已启用":"任务已停用");renderTaskList();briefDirtyCheck()});
 var taskWeatherSw=bindSwitch("#taskWeatherSw",true,function(v){kkMarkEdit("brief");task().weather=v;toast(v?"随机天气已开启":"随机天气已关闭，天气行整行消失");renderBriefPreview()});
+var taskPauseSw=bindSwitch("#taskPauseSw",false,function(v){kkMarkEdit("brief");task().paused=v;
+  var pd=$("#taskPauseDesc");if(pd)pd.textContent=v?"开：已暂停，不会自动发送，关掉即恢复。":"关：正常发送。开：已暂停，不自动发送，关掉即恢复。";
+  toast(v?"任务已暂停，不会自动发送，保存当前任务后下发":"任务已恢复，保存当前任务后下发");renderTaskList();briefDirtyCheck();tickBrief()});
 function renderTaskList(){
   $("#taskList").innerHTML=briefTasks.map(function(t,i){
     var g=guildOf(t.guildId),c=channelOf(g,t.channelId);
@@ -2619,11 +2622,10 @@ function syncTaskUI(keepZones){
   $("#taskPlace").value=t.place||"";$("#taskPostal").value=t.postal||"";$("#taskDivision").value=t.division||"";$("#taskSheriff").value=t.sheriff||"";
   $$("#atModeSeg [data-at]").forEach(function(b){b.classList.toggle("on",b.dataset.at===t.atMode)});
   $("#atRoleWrap").style.display=t.atMode==="role"?"":"none";
-  taskEnabledSw.set(t.enabled);taskWeatherSw.set(t.weather);var pb=$("#taskPauseBtn");if(pb)pb.textContent=t.paused?"恢复任务":"暂停任务";var pd=$("#taskPauseDesc");if(pd)pd.textContent=t.paused?"已暂停：不会自动发送，点恢复后按原时间继续。":"暂停后不自动发送，恢复后按原时间继续。";
+  taskEnabledSw.set(t.enabled);taskWeatherSw.set(t.weather);taskPauseSw.set(t.paused);var pd=$("#taskPauseDesc");if(pd)pd.textContent=t.paused?"开：已暂停，不会自动发送，关掉即恢复。":"关：正常发送。开：已暂停，不自动发送，关掉即恢复。";
   $("#zoneMin").value=t.min;$("#zoneMax").value=t.max;
   if(!(keepZones&&pickedZones.length&&pickedZones.every(function(id){return poolZones().indexOf(id)>-1})))rollZones(true);renderZones();renderBriefPreview();renderMapStatus();
 }
-$("#taskPauseBtn").addEventListener("click",function(){kkMarkEdit("brief");var t=task();t.paused=!t.paused;toast(t.paused?"任务已暂停，不会自动发送，保存全部任务后下发":"任务已恢复，保存全部任务后下发");syncTaskUI();briefDirtyCheck();tickBrief()});
 $("#taskName").addEventListener("input",function(){kkMarkEdit("brief");task().name=this.value;renderTaskList();briefDirtyCheck()});
 $("#taskPlace").addEventListener("input",function(){kkMarkEdit("brief");task().place=this.value;renderBriefPreview()});
 $("#taskPostal").addEventListener("input",function(){kkMarkEdit("brief");task().postal=this.value;renderBriefPreview()});
