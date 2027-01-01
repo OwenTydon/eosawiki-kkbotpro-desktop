@@ -2943,6 +2943,7 @@ syncWlSelects();renderWlFormat();renderRecs();
 var players=[];
 var pageStart=Date.now(),snapAt=null,onlineLeft=linkRates.online,jobFilter="all";
 var dailyStats=[];
+var kkLoginFreeze={};/* 无真实上线时间戳时首次发现即冻结，刷新不再漂移 */
 function jobCat(p){
   if(!p.dept)return"未选角";
   if(/医护|LSFD|消防/.test(p.dept))return"医护";
@@ -2950,7 +2951,7 @@ function jobCat(p){
   return"市民";
 }
 function durText(p){
-  var sec=p.loginMin*60+Math.floor((Date.now()-pageStart)/1000);
+  var sec=p.loginAt?Math.max(0,Math.floor((Date.now()-p.loginAt)/1000)):p.loginMin*60+Math.floor((Date.now()-pageStart)/1000);
   var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
   return h>0?h+" 小时 "+m+" 分 "+s+" 秒":m+" 分 "+s+" 秒";
 }
@@ -2959,7 +2960,7 @@ function renderPlayers(){
   var list=players.filter(function(p){return(jobFilter==="all"||jobCat(p)===jobFilter)&&(!q||(p.name+(p.fivemName||"")+p.dept+p.rank).indexOf(q)>-1)});
   $("#playerList").innerHTML=list.length?list.map(function(p){
     return '<div class="player"><span class="ava" style="background:'+p.color+';width:38px;height:38px;font-size:13px">'+esc(p.name.slice(0,1))+"</span><div><b>"+esc(p.name)+"</b><p>"
-      +(p.dept?esc(p.dept)+(p.rank?" · "+esc(p.rank):""):"未选角")+" · 上线 "+fmtClock(Date.now()-p.loginMin*60000)+'</p></div><div class="right"><b data-dur="'+esc(p.name)+'">'+durText(p)+"</b><p>"
+      +(p.dept?esc(p.dept)+(p.rank?" · "+esc(p.rank):""):"未选角")+" · 上线 "+(p.loginAt?fmtClock(p.loginAt):"时间未知")+'</p></div><div class="right"><b data-dur="'+esc(p.name)+'">'+durText(p)+"</b><p>"
       +(p.duty?'<span style="color:var(--green)">● 值班中</span>':"○ 非值班")+"</p></div></div>";
   }).join(""):'<p class="desc" style="padding:18px 4px">这个分类下暂无玩家，换个筛选或搜索词试试。</p>';
   $("#onlineNum").textContent=players.length;
@@ -3423,7 +3424,7 @@ applyReal:function(d){
   var bs0=document.getElementById("botState");if(bs0&&bs0.textContent.indexOf("未知")>-1)bs0.textContent="机器人在线";
   refreshDirectory(false);}
  if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;
-  if(kkCred.bridge.filled){kkCred.bridge.ok=true;kkCred.bridge.msg="已有服务器返回数据";renderCredStatus();}players=(o.players||[]).map(function(p){var charName=p.character_name||p.role_name||p.char_name||"";return{name:charName||p.name||"未知角色",fivemName:p.name||"",citizenid:p.citizenid||"",dept:charName?(p.job_label||p.job||p.dept||""):"",rank:charName?(p.grade_name||p.rank||""):"",duty:charName?!!(p.onduty!=null?p.onduty:p.duty):false,loginMin:p.online_min||p.login_min||0,loginAt:p.login_time?p.login_time*1000:(p.login_at||0),color:"#22c98d"}});dailyStats=(o.daily_stats||o.dailyStats||[]).map(function(d){return{name:d.character_name||d.name||"未知角色",mins:d.mins!=null?d.mins:Math.round((d.seconds||0)/60)}}).sort(function(a,b){return b.mins-a.mins});}
+  if(kkCred.bridge.filled){kkCred.bridge.ok=true;kkCred.bridge.msg="已有服务器返回数据";renderCredStatus();}players=(o.players||[]).map(function(p){var charName=p.character_name||p.role_name||p.char_name||"";return{name:charName||p.name||"未知角色",fivemName:p.name||"",citizenid:p.citizenid||"",dept:charName?(p.job_label||p.job||p.dept||""):"",rank:charName?(p.grade_name||p.rank||""):"",duty:charName?!!(p.onduty!=null?p.onduty:p.duty):false,loginMin:p.online_min||p.login_min||0,loginAt:p.login_time?p.login_time*1000:(p.login_at||0),color:"#22c98d"}});players.forEach(function(p){var k=p.citizenid||p.fivemName||p.name;if(p.loginAt)kkLoginFreeze[k]=p.loginAt;else if(kkLoginFreeze[k])p.loginAt=kkLoginFreeze[k];else if(snapAt&&p.loginMin){p.loginAt=snapAt-p.loginMin*60000;kkLoginFreeze[k]=p.loginAt}});Object.keys(kkLoginFreeze).forEach(function(k){if(!players.some(function(p){return(p.citizenid||p.fivemName||p.name)===k}))delete kkLoginFreeze[k]});dailyStats=(o.daily_stats||o.dailyStats||[]).map(function(d){return{name:d.character_name||d.name||"未知角色",mins:d.mins!=null?d.mins:Math.round((d.seconds||0)/60)}}).sort(function(a,b){return b.mins-a.mins});}
  if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind||"动态",text:e.text||"",ok:e.ok!==false}});kkCmdApplyEvents(botEvents);
   wlRecords=(st.wl_records||[]).map(function(r){var stMap={passed:"pass",rejected:"rej",history:"hist",manual:"wait",pending:"wait",test:"test",failed:"fail"};
     return{name:r.name||r.applicant||r.username||"未知申请人",code:r.code||"",role:r.role||"",color:"#22c98d",
