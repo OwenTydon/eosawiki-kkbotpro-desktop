@@ -426,7 +426,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     if (!t.pool) { toast('立即发送被拦截：巡逻池 0 区，先上传识别规划图并确认生效'); return; }
     if (!t.channelId) { toast('立即发送失败：当前任务还没选目标频道（保存成功不等于已发送）'); return; }
     if (!txt || !txt.trim()) { toast('立即发送失败：简报预览内容为空，未下发'); return; }
-    await sendCmd('send_briefing_now', { channelId: t.channelId, roleId: t.roleId || '', text: txt },
+    await sendCmd('send_briefing_now', { channelId: t.channelId, atMode: t.atMode || 'none', roleId: t.atMode === 'role' ? (t.roleId || '') : '', text: txt },
       { kind: 'brief', guildId: t.guildId, channelId: t.channelId, title: '立即简报' + (t.name ? ' · ' + t.name : '') });
     toast('立即简报指令已下发到当前任务频道，记录已生成，等服务器回传已发送');
   });
