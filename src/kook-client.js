@@ -56,6 +56,71 @@ class KookClient {
     if (this.token) this.connectGateway();
     return !!this.token;
   }
+
+  // ===== 本机加密保险箱：机器人令牌 / txAdmin / 服务端读取密钥，safeStorage 加密存本机 =====
+  vaultPath() { return path.join(this.app.getPath('userData'), 'secrets.bin'); }
+  loadVault() {
+    try {
+      const buf = fs.readFileSync(this.vaultPath());
+      const raw = this.safeStorage.isEncryptionAvailable() ? this.safeStorage.decryptString(buf) : buf.toString('utf8');
+      return JSON.parse(raw) || {};
+    } catch (_) { return {}; }
+  }
+  saveVault(v) {
+    fs.mkdirSync(path.dirname(this.vaultPath()), { recursive: true });
+    const raw = JSON.stringify(v);
+    const buf = this.safeStorage.isEncryptionAvailable() ? this.safeStorage.encryptString(raw) : Buffer.from(raw, 'utf8');
+    fs.writeFileSync(this.vaultPath(), buf);
+  }
+  settingsStatus() {
+    const v = this.loadVault();
+    const mask = x => x ? String(x).slice(0, 4) + '••••••••' + String(x).slice(-4) : '';
+    return {
+      hasToken: !!this.token,
+      txUrl: v.txUrl || '', txUser: v.txUser || '', hasTxPass: !!v.txPass,
+      hasBridgeKey: !!v.bridgeKey, bridgeKeyMasked: mask(v.bridgeKey),
+      encrypted: this.safeStorage.isEncryptionAvailable(),
+    };
+  }
+  async testTxAdmin(url, user, pass) {
+    const base = String(url || '').trim().replace(/\/+$/, '');
+    if (!base || !user || !pass) return { ok: false, message: 'txAdmin 链接、账号、密码填齐才测试' };
+    try {
+      const r = await fetch(base + '/auth/password', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: user, password: pass }),
+        signal: AbortSignal.timeout(10000), redirect: 'manual',
+      });
+      const body = await r.text().catch(() => '');
+      const cookie = r.headers.get('set-cookie') || '';
+      if (r.status === 200 && (cookie || /success|ok|redirect/i.test(body))) return { ok: true, message: 'txAdmin 登录测试通过' };
+      if (r.status === 200 && !/invalid|incorrect|failed|error/i.test(body)) return { ok: true, message: 'txAdmin 已响应（状态 200）' };
+      return { ok: false, message: 'txAdmin 登录未通过（状态 ' + r.status + '），检查链接、账号、密码' };
+    } catch (e) {
+      return { ok: false, message: '连不上 txAdmin：' + (e.name === 'TimeoutError' ? '超时 10 秒' : (e.message || e)) };
+    }
+  }
+  // 填写即连接：令牌先验证后存、txAdmin 实测登录、密钥存入并回传掩码；空字段保留已存值
+  async saveSettings(input) {
+    const v = this.loadVault();
+    const result = { token: null, tx: null, bridge: null };
+    const token = KookClient.normalizeToken(input && input.botToken);
+    if (token) {
+      const r = await this.validateAndSetToken(token); // 失败抛错，不覆盖旧令牌
+      result.token = { ok: true, guildCount: r.guildCount, message: '机器人已连接：' + r.guildCount + ' 个服务器' };
+    } else if (this.token) result.token = { ok: true, message: '机器人令牌已保存（未改动）' };
+    if (input && input.txUrl != null) v.txUrl = String(input.txUrl).trim();
+    if (input && input.txUser != null) v.txUser = String(input.txUser).trim();
+    if (input && input.txPass) v.txPass = String(input.txPass);
+    if (v.txUrl || v.txUser || v.txPass) result.tx = await this.testTxAdmin(v.txUrl, v.txUser, v.txPass);
+    if (input && input.bridgeKey) {
+      v.bridgeKey = String(input.bridgeKey).trim();
+      result.bridge = { ok: true, message: /^[A-Za-z0-9]{40}$/.test(v.bridgeKey) ? '服务端读取密钥已加密保存' : '服务端读取密钥已加密保存（注意：不是 40 位字母数字，请核对）' };
+    } else if (v.bridgeKey) result.bridge = { ok: true, message: '服务端读取密钥已保存（未改动）' };
+    this.saveVault(v);
+    return { ...result, status: this.settingsStatus(), bridgeKey: v.bridgeKey || '', txUrl: v.txUrl || '', txUser: v.txUser || '' };
+  }
+
   hasToken() { return !!this.token; }
   async api(method, p, body) {
     if (!this.token) throw new Error('尚未填写机器人令牌');
