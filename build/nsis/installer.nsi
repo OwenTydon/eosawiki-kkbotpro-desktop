@@ -1,6 +1,7 @@
 Unicode True
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
 !ifndef VERSION
   !define VERSION "0.1.1"
 !endif
@@ -30,6 +31,18 @@ VIAddVersionKey "CompanyName" "EOSA WIKI"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "SimpChinese"
 !insertmacro MUI_LANGUAGE "English"
+; 软件内一键更新静默：electron-updater 必传 --updated，认到就整程静默（不只靠 /S，防提权转发丢参数弹 Setup）
+Function .onInit
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "--updated" $R1
+  IfErrors +2 0
+    SetSilent silent
+  ClearErrors
+  ${GetOptions} $R0 "/S" $R1
+  IfErrors +2 0
+    SetSilent silent
+FunctionEnd
 Section "Install"
   SetOutPath "$INSTDIR"
   File /r "${PAYLOAD}\*.*"
@@ -43,6 +56,7 @@ Section "Install"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\EOSA KOOK Bot Pro" "InstallLocation" "$INSTDIR"
   ${If} ${Silent}
     ; 静默更新：装完直接拉起新版，全程不弹 Setup 窗口
+    Sleep 800
     Exec '"$INSTDIR\EOSA KOOK Bot Pro.exe"'
   ${EndIf}
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\EOSA KOOK Bot Pro" "UninstallString" "$\"$INSTDIR\Uninstall.exe$\""

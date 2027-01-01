@@ -66,3 +66,17 @@ const client2=client;
 if(!html.includes('id="settingsBtn"')||!adapter.includes('kkSetPanel')||!adapter.includes('data-eye')||!client2.includes('saveSettings')||!client2.includes('secrets.bin')){console.error('settings gear/vault missing');process.exit(1)}
 if(!adapter.includes("kkSetTxUrl').value = s.txUrl")||!adapter.includes('type="password"')){console.error('settings visibility missing');process.exit(1)}
 console.log('verify settings gear ok');
+
+// 防回归 v0.1.5：说明进更新清单 + 单行兜底拆分 + 安装包认 --updated 自静默
+const mk=fs.readFileSync(path.join(root,'scripts/make-latest-yml.js'),'utf8');
+const nsi=fs.readFileSync(path.join(root,'build/nsis/installer.nsi'),'utf8');
+if(!mk.includes('releaseNotes: |-')||!mk.includes('RELEASE-v')){console.error('releaseNotes in latest.yml missing');process.exit(1)}
+if(!adapter.includes('先解实体再剥标签')||!adapter.includes('单行纯文本兜底')){console.error('notes unescape/split missing');process.exit(1)}
+if(!nsi.includes('"--updated"')||!nsi.includes('SetSilent silent')||!nsi.includes('Function .onInit')){console.error('installer self-silent missing');process.exit(1)}
+console.log('verify v0.1.5 notes+silent ok');
+
+// 防回归：guildById/sendGuild 未声明 + 令牌弹窗居中不用 translateX
+if(html.includes('guildById')){console.error('guildById undefined');process.exit(1)}
+if(!html.includes('var sendGuild="",sendChannel=""')){console.error('sendGuild declared missing');process.exit(1)}
+if(!adapter.includes('left:0;right:0;margin-inline:auto')||adapter.includes('translateX(-50%) translateY')){console.error('token bar centering missing');process.exit(1)}
+console.log('verify guildById + token bar center ok');
