@@ -2428,9 +2428,11 @@ function renderPending(){
   if(!pendingMap){area.innerHTML="";return}
   area.innerHTML='<div class="warnbox" style="margin-top:13px"><b>待确认</b>：新规划图「'+esc(pendingMap.name)+'」当前有 '+pendingMap.zones.length+' 个区域，确认后才生效；识别结果可直接改，改完再确认。</div>'
     +(pendingMap.error?'<div class="warnbox" style="margin-top:9px"><b>识别未完成</b>：'+esc(pendingMap.error)+'。当前巡逻池不会被清空；可点重新识别、换清晰原图重传，或在下方手动添加。<div style="margin-top:9px"><button class="btn btn-p btn-sm" id="mapRetry">重新识别这张图</button></div></div>':"")
+    +(pendingMap.zones.some(function(z){return z.manualName||kkCleanZoneName(z.name).manual})?'<div class="warnbox" style="margin-top:9px"><b>待手动填写</b>：有区域区名没认准，英文乱码已滤掉不填入，请手动填写区名后再确认。</div>':"")
     +'<div class="zone-grid zone-grid-edit">'+pendingMap.zones.map(function(z){
+      var _cn=kkCleanZoneName(z.name),_manual=z.manualName||_cn.manual,_val=_manual?"":_cn.name;
       return '<div class="zone zone-edit"><span class="zc">'+z.id+'</span>'
-      +'<textarea class="inp pz-name" data-pz-name="'+z.id+'" rows="2" placeholder="具体巡逻区名" aria-label="'+z.id+'区具体巡逻区名">'+esc(z.name||"")+'</textarea>'
+      +'<textarea class="inp pz-name" data-pz-name="'+z.id+'" rows="2" placeholder="'+(_manual?"待手动填写区名":"具体巡逻区名")+'" aria-label="'+z.id+'区具体巡逻区名">'+esc(_val)+'</textarea>'
       +'<div class="pz-part pz-row" data-pz-part="'+z.id+'" data-value="'+(z.part==="north"?"north":"south")+'" role="group" aria-label="'+z.id+'区南北">'
       +'<button type="button" data-pz-part-btn="north" class="'+(z.part==="north"?"on":"")+'">北部</button>'
       +'<button type="button" data-pz-part-btn="south" class="'+(z.part!=="north"?"on":"")+'">南部</button></div>'
@@ -2464,10 +2466,13 @@ function renderPending(){
   area.querySelector("#mapConfirm").addEventListener("click",function(){
     if(pendingMap.ownerId&&task()&&pendingMap.ownerId!==task().id){toast("这是另一个任务的规划图，已阻止串到当前任务，请切回原任务确认");return}
     if(!pendingMap.zones.length){toast("0 个区域不能确认生效，已阻止清空巡逻池");return}
+    var _empty=[];
     pendingMap.zones.forEach(function(z){
       var n=area.querySelector('[data-pz-name="'+z.id+'"]'),pt=area.querySelector('[data-pz-part="'+z.id+'"]'),jr=area.querySelector('[data-pz-jurs="'+z.id+'"]');
-      if(n)z.name=n.value.trim().replace(/\s+/g,"");if(pt)z.part=pt.dataset.value||pt.value;if(jr)z.jurs=jr.value.split(/[/,，、\s]+/).filter(Boolean);
+      if(n){var _c=kkCleanZoneName(n.value);z.name=_c.manual?"":_c.name;z.manualName=_c.manual;if(!z.name)_empty.push(z.id)}
+      if(pt)z.part=pt.dataset.value||pt.value;if(jr)z.jurs=jr.value.split(/[/,，、\s]+/).filter(Boolean);
     });
+    if(_empty.length){toast("还有区域待手动填写区名："+_empty.join("、")+"，填好或删除该区域后再确认");return}
     kkMarkEdit("brief");zones=pendingMap.zones;mapImage=pendingMap.image;if(task()&&task().id)delete pendingByTask[task().id];pendingMap=null;storeTaskMap();
     if(mapImage&&mapImage.dataUrl&&window.kkDesktop&&window.kkDesktop.kookUploadImage){var _t=task();window.kkDesktop.kookUploadImage(mapImage.dataUrl,mapImage.name).then(function(u){_t.mapUrl=u;mapImage.url=u}).catch(function(){toast("规划图已确认，但图片上传失败，发送时可能不带图，保存前请重试上传")})}
     rollZones(true);renderPending();renderZones();renderBriefPreview();renderMapStatus();
@@ -2533,6 +2538,17 @@ function kkMatchZones(ocrText){
   });
   return best;
 }
+function kkCleanZoneName(raw){
+  /* 区名优先中文：只保留中文片段，英文/符号乱码一律滤掉；中文太少或乱码占主导时不填，标待手动填写。 */
+  var text=String(raw||"").replace(/Harmony/gi,"哈莫尼").replace(/LSPD|LSSD|BCSO|SAHP|SAPA/gi,"");
+  var runs=text.match(/[\u4e00-\u9fff]+/g)||[];
+  var latin=(text.match(/[A-Za-z]/g)||[]).length;
+  var zh=runs.join("").length;
+  runs=runs.filter(function(r,i){return r!=="北部"&&r!=="南部"&&r!=="辖区"&&runs.indexOf(r)===i});
+  zh=runs.join("").length;
+  if(zh<2||(latin>zh&&zh<4))return{name:"",manual:true};
+  return{name:runs.join("&"),manual:false};
+}
 function kkParseLegendZones(ocrText){
   /* 通用图例识别：编码原样保留，纯数字/字母/字母数字/连字符组合都支持，不写死 A–K/A–N。
      逐行找「编码 + 区名」，南北与辖区从同行文字推断，推断不到留待手动改。 */
@@ -2544,18 +2560,17 @@ function kkParseLegendZones(ocrText){
     var m=line.match(/^[\[\(【]?\s*([A-Za-z]{1,3}\d{1,3}|\d{1,3}[A-Za-z]{0,2}|[A-Za-z]{1,4}[-_]\d{1,3}|\d{1,3}[-_][A-Za-z0-9]{1,3}|[A-Za-z])\s*[\]\)】]?\s*[\.、:：\-—–]?\s*(.+)$/);
     if(!m)return;
     var code=m[1].toUpperCase().replace(/_/g,"-");
-    var name=m[2].replace(/\s+/g,"").replace(/[。；;，,]+$/,"");
+    var rawName=m[2].trim();
     if(seen[code])return;
-    if(!/[\u4e00-\u9fff]{2,}/.test(name)&&!/^[A-Za-z][A-Za-z\s]{3,}$/.test(m[2].trim()))return;
-    if(/^(区|分区|区域|北部|南部)$/.test(name))return;
-    if(/^\d/.test(name))return;/* 编码后紧跟数字多为年份/邮编误切，不算图例 */
-    name=name.replace(/LSPD|LSSD|BCSO|SAHP|SAPA/gi,"").replace(/[\/、]+$/,"");
-    if(!/[\u4e00-\u9fff]{2,}/.test(name))return;
+    if(/^(区|分区|区域|北部|南部)$/.test(rawName.replace(/\s+/g,"")))return;
+    if(/^\d/.test(rawName))return;/* 编码后紧跟数字多为年份/邮编误切，不算图例 */
     if(/^\d{4}$/.test(code))return;/* 年份不算分区编码 */
+    var cleaned=kkCleanZoneName(rawName);
+    var name=cleaned.name;/* 乱码/低置信不填入，manual 标待手动填写 */
     var part=/北/.test(line)?"north":"south";
     var jurs=["LSPD","LSSD","BCSO","SAHP","SAPA"].filter(function(j){return line.toUpperCase().indexOf(j)>-1});
     seen[code]=1;
-    zones.push({id:code,name:name,part:part,jurs:jurs});
+    zones.push({id:code,name:name,part:part,jurs:jurs,manualName:cleaned.manual});
   });
   zones.sort(function(a,b){return a.id.localeCompare(b.id,undefined,{numeric:true})});
   return zones;
