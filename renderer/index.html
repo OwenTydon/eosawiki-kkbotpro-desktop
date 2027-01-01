@@ -1380,6 +1380,7 @@ body.light #updNotes code{color:var(--green2)}
             <div class="card rise" style="--i:7">
               <h3>对接密钥</h3><p class="desc">桥接密钥掩码显示；当前走私密频道外推，备案后切回桥接时用。生成新密钥须二次确认，生成后须同步 server.cfg 并重启资源。</p>
               <div class="key-box" id="keyBox" role="button" tabindex="0" aria-label="点击复制完整密钥" title="点击复制完整密钥" style="margin-top:12px"><span id="keyText" style="flex:1">尚未生成</span></div>
+              <p class="note" id="bridgeState">服务端读取密钥：未填写</p>
               <div style="display:flex;gap:9px;margin-top:11px;flex-wrap:wrap">
                 <button class="mini-btn" id="keyToggle">显示</button>
                 <button class="mini-btn" id="keyCopy">复制完整密钥</button>
@@ -1747,6 +1748,19 @@ function bindSwitch(id,initial,onChange){var el=$(id);if(!el)return{get:function
 /* 名单（服务器/分组/子频道/身份组，含可见性） */
 var DIRECTORY=[];
 var kkConnected=false; /* 连接状态单一真相：applyReal 收到真实名单才置 true，所有功能提示都看它，不再无条件报未连接 */
+/* 凭据统一状态（v0.1.9）：设置与各功能页共用同一份本机加密存储；
+   每条只要在任一处填过，另一边只显示已连接/未连接，不再出现填写框；
+   已连接以有真实返回数据为准，无返回/报错为未连接并显示原因。 */
+var kkCred={token:{filled:false,ok:false,msg:"尚未填写"},tx:{filled:false,ok:false,msg:"尚未填写"},bridge:{filled:false,ok:false,msg:"尚未填写"}};
+function kkCredLine(c){return !c.filled?"未填写":c.ok?"已连接":"未连接"+(c.msg?" · "+c.msg:"")}
+function renderCredStatus(){
+  var tv=document.getElementById("txVal");
+  if(tv){tv.textContent=kkCredLine(kkCred.tx);
+    var sub=tv.parentNode&&tv.parentNode.querySelector(".dd-sub");
+    if(sub)sub.textContent=kkCred.tx.filled?"已在设置中共用同一份凭据，点开看状态，修改去右上角齿轮设置":"点开填写并测试登录，填一次全应用共用";}
+  var bs=document.getElementById("bridgeState");
+  if(bs)bs.textContent="服务端读取密钥："+kkCredLine(kkCred.bridge)+(kkCred.bridge.filled?"（已在设置中共用，修改去右上角齿轮设置）":"");
+}
 /* 全局交互保护：已选/已填写未保存（dirty）或已保存待远程确认（pending）时，刷新绝不覆盖本地内容 */
 var kkEdit={send:false,brief:false,wl:false,bc:false,talk:false,alert:false};
 var kkPending={};
@@ -2723,7 +2737,7 @@ function syncWlSelects(){
   fillSelect($("#fallbackRole"),roleOptions(g,"不设降级身份组"),wlCfg.fallbackRole);
   var names=wlCfg.authRoles.map(function(id){var r=g.roles.filter(function(x){return x.id===id})[0];return r?r.name:id});
   $("#authRolesVal").textContent=names.length?"已选 "+names.length+" 个："+names.join("、"):"未选择授权审核身份组，点开选择";
-  $("#txVal").textContent=wlCfg.txUrl?"已填写 · "+wlCfg.txUrl:"待配置";
+  renderCredStatus();
 }
 $("#wlGuild").addEventListener("change",function(){
   kkMarkEdit("wl");wlCfg.guildId=this.value;var g=guildOf(wlCfg.guildId);
@@ -2744,6 +2758,18 @@ $$("[data-emoji-for]").forEach(function(b){b.addEventListener("click",function()
   $$("[data-emoji]",body).forEach(function(x){x.addEventListener("click",function(){kkMarkEdit("wl");input.value=x.dataset.emoji;closeModal();toast("表情已选 "+x.dataset.emoji+"，保存配置后生效")})});
 })});
 $("#txBtn").addEventListener("click",function(){
+  if(kkCred.tx.filled){ /* 已在齿轮设置填过：这里只显示连接状态，不再出现填写框 */
+    var b0=openModal("txAdmin 对接","凭据已在右上角齿轮设置中填写，这里与设置共用同一份，不用再填。连接状态以真实测试返回为准。",
+      '<div class="'+(kkCred.tx.ok?"okbox":"warnbox")+'"><b>'+(kkCred.tx.ok?"已连接":"未连接")+"</b>"+(kkCred.tx.msg?" · "+esc(kkCred.tx.msg):"")+"</div>"
+      +'<div class="gm-foot"><button class="btn btn-g" id="txRetest">重新测试连接</button><button class="btn btn-p" id="txGoSettings">去齿轮设置修改</button></div>');
+    b0.querySelector("#txRetest").addEventListener("click",function(){
+      var btn=this;btn.disabled=true;btn.textContent="测试中…";
+      var done=function(){btn.disabled=false;btn.textContent="重新测试连接";closeModal();toast("txAdmin："+kkCredLine(kkCred.tx))};
+      if(window.__kkTxTest)window.__kkTxTest(wlCfg.txUrl,wlCfg.txUser,"").then(done).catch(done);else done();
+    });
+    b0.querySelector("#txGoSettings").addEventListener("click",function(){closeModal();var g=document.getElementById("settingsBtn");if(g)g.click()});
+    return;
+  }
   var tested=wlCfg.txTested;
   var b=openModal("txAdmin 对接","专用管理员账号，只开白名单权限，无需 Cfx ID；先测试登录，测通才能保存。密码只存后台，已保存的不回显。",
     '<div class="warnbox"><b>风险提示</b>：txAdmin 地址目前是 http 明文，登录信息在传输中不加密；是否上 HTTPS 待主人决定。</div>'
@@ -2941,7 +2967,9 @@ $("#keyBox").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===
 $("#keyRegen").addEventListener("click",function(){
   confirmModal("生成新密钥","生成后旧密钥立即失效，必须同步 server.cfg 并重启资源才生效。确定生成？","生成新密钥",function(){
     bridgeKey=newBridgeKey();
-    keyShown=false;renderKey();toast("新密钥已生成，请同步 server.cfg");
+    keyShown=false;renderKey();
+    if(window.__kkSaveBridge)window.__kkSaveBridge(bridgeKey); /* 与齿轮设置共用同一份存储，任一处修改全应用同步 */
+    toast("新密钥已生成并保存到共用凭据，请同步 server.cfg");
   });
 });
 var syncVer=null,syncApplied=null,botBeatAt=null;
@@ -3249,11 +3277,16 @@ document.addEventListener("pointerdown",function(e){
   document.addEventListener("click",function(){setTimeout(checkStuck,60)});
   checkStuck();
 })();
-window.__kkBridge={getBridgeKey:function(){return bridgeKey},setBridgeKey:function(k){bridgeKey=String(k||'');try{renderKey()}catch(e){}},setTx:function(url,user,tested){wlCfg.txUrl=url||'';wlCfg.txUser=user||'';wlCfg.txTested=!!tested;try{syncWlSelects()}catch(e){}},applyLinkRates:applyLinkRates,
+window.__kkBridge={getBridgeKey:function(){return bridgeKey},setBridgeKey:function(k){bridgeKey=String(k||'');try{renderKey()}catch(e){}},setTx:function(url,user,tested){wlCfg.txUrl=url||'';wlCfg.txUser=user||'';wlCfg.txTested=!!tested;try{syncWlSelects()}catch(e){}},
+setCredStatus:function(s){if(!s)return;["token","tx","bridge"].forEach(function(k){if(s[k])kkCred[k]=Object.assign({},kkCred[k],s[k])});
+ if(kkCred.token.ok)kkCred.bridge.ok=kkCred.bridge.filled?kkCred.bridge.ok:false;
+ renderCredStatus();},
+applyLinkRates:applyLinkRates,
 applyReal:function(d){
  /* 刷新合并原则（全局）：远程数据只更新未被用户改动的部分；
     已选/已填写未保存（kkEdit）或已保存待远程确认（kkPending）一律保留本地，绝不回默认/旧值 */
  if(d.directory&&d.directory.length){DIRECTORY=d.directory;kkConnected=true;
+  kkCred.token.filled=true;kkCred.token.ok=true;kkCred.token.msg="已有服务器名单返回";renderCredStatus();
   if(!kkPending.talk){talkGuild=d.talk?d.talk.guildId:DIRECTORY[0].id;talkChannel={guildId:talkGuild,channelId:d.talk?d.talk.channelId:""};}
   /* 发送目标：已选服务器有效就保留，只在频道失效时换同服务器第一个频道，不跳默认服务器 */
   if(typeof draft!=="undefined"){
@@ -3271,7 +3304,8 @@ applyReal:function(d){
   var bct=document.getElementById("botConnTxt");if(bct)bct.textContent="已连接真实服务器";
   var bs0=document.getElementById("botState");if(bs0&&bs0.textContent.indexOf("未知")>-1)bs0.textContent="机器人在线";
   refreshDirectory(false);}
- if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;players=(o.players||[]).map(function(p){return{name:p.name||p.role_name||"未知角色",dept:p.job||p.dept||"",rank:p.rank||"",duty:!!p.duty,loginMin:p.online_min||p.login_min||0,color:"#22c98d"}});}
+ if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;
+  if(kkCred.bridge.filled){kkCred.bridge.ok=true;kkCred.bridge.msg="已有服务器返回数据";renderCredStatus();}players=(o.players||[]).map(function(p){return{name:p.name||p.role_name||"未知角色",dept:p.job||p.dept||"",rank:p.rank||"",duty:!!p.duty,loginMin:p.online_min||p.login_min||0,color:"#22c98d"}});}
  if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind,text:e.text,ok:e.ok!==false}});kkCmdApplyEvents(botEvents);
   wlRecords=(st.wl_records||[]).map(function(r){return{name:r.name,username:r.username,code:r.code||"",role:r.role,at:(r.at||0)*1000,status:r.status==="passed"?"pass":r.status==="rejected"?"reject":r.status==="history"?"wait":"wait",detail:r.detail||""}});
   if(st.bot){var bs=document.getElementById("botState");if(bs)bs.textContent=st.bot.online?"机器人在线":"机器人离线";}
