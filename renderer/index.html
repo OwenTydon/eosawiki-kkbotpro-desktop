@@ -1127,7 +1127,7 @@ body.light #updNotes code{color:var(--green2)}
               <p class="note" style="margin:0;overflow-wrap:anywhere;word-break:break-word">每个时间每天只有一次机会，已过的时间不补发，只能等明天同一时间。后台按最新保存的配置运行。</p>
               <div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap">
                 <button class="btn btn-p" id="briefNow">立即发送当前任务</button>
-                <button class="btn btn-g" id="briefSaveTop">保存全部任务</button>
+                <button class="btn btn-g" id="briefSaveTop">保存当前任务</button>
                 <span class="tag tag-a" id="briefDirty" style="align-self:center;display:none">有未保存修改</span>
               </div>
             </div>
@@ -1136,7 +1136,7 @@ body.light #updNotes code{color:var(--green2)}
         <div class="grid cols-2">
           <div style="display:flex;flex-direction:column;gap:14px">
             <div class="card rise" style="--i:1">
-              <h3>简报任务</h3><p class="desc">点任务名切换当前任务；新增、复制、删除后记得保存全部任务。</p>
+              <h3>简报任务</h3><p class="desc">点任务名切换当前任务；每个任务独立保存，只保存当前编辑的任务，不连带覆盖其他任务。</p>
               <div id="taskList" style="display:flex;flex-direction:column;gap:9px;margin-top:12px"></div>
               <div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap">
                 <button class="mini-btn" id="taskAdd">＋ 新增任务</button>
@@ -1145,7 +1145,7 @@ body.light #updNotes code{color:var(--green2)}
               </div>
             </div>
             <div class="card rise" style="--i:2">
-              <h3>任务设置</h3><p class="desc">保存全部任务后立即生效，只认最新保存的时间。</p>
+              <h3>任务设置</h3><p class="desc">保存当前任务后立即生效，只认当前任务最新保存的时间。</p>
               <label class="fl" for="taskName">任务名</label><input class="inp" id="taskName">
               <label class="fl">发送时间</label>
               <button class="dd-btn" id="taskTimeBtn" type="button"><span class="dd-ic" style="--tone:#4da3ff">◷</span><span class="dd-main"><span class="dd-val" id="taskTimeVal">未设置</span><span class="dd-sub">点开滚轮点选时 · 分 · 秒</span></span><span class="dd-chev"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
@@ -1165,14 +1165,14 @@ body.light #updNotes code{color:var(--green2)}
               <div class="seg" id="atModeSeg"><button data-at="none">不 @</button><button data-at="all">@全体成员</button><button data-at="role">@某个身份组</button></div>
               <div id="atRoleWrap" style="display:none"><label class="fl" for="taskRole">选择身份组（来自目标服务器）</label><select class="inp" id="taskRole" data-caption="选择身份组"><option>加载中</option></select></div>
               <div class="sw-row"><div><b>启用这个任务</b><p>停用期间不会发送，倒计时跳到下一个启用任务。</p></div><button class="switch" id="taskEnabledSw" aria-label="启用这个任务"></button></div>
-              <div class="sw-row"><div><b>暂停这个任务</b><p id="taskPauseDesc">暂停后不自动发送，恢复后按原时间继续。</p></div><button class="mini-btn" id="taskPauseBtn">暂停任务</button></div>
+              <div class="sw-row"><div><b>暂停这个任务</b><p id="taskPauseDesc">关：正常发送。开：已暂停，不自动发送，关掉即恢复。</p></div><button class="switch" id="taskPauseSw" aria-label="暂停这个任务"></button></div>
               <div class="sw-row"><div><b>随机天气</b><p>天气行出现在值班警长下、巡逻区域上；关闭则整行消失、编号顺延。</p></div><button class="switch" id="taskWeatherSw" aria-label="随机天气"></button></div>
               <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:6px">
                 <button class="mini-btn" id="wxRoll">随机一版天气看看</button>
                 <span class="note" style="margin:0" id="wxNote"></span>
               </div>
               <p class="note">全境同一种天气，只差温度：北部比南部凉 3–5 度；安全提醒随天气走。</p>
-              <button class="btn btn-p btn-block" id="briefSave" style="margin-top:13px;padding:12px">保存全部任务</button>
+              <button class="btn btn-p btn-block" id="briefSave" style="margin-top:13px;padding:12px">保存当前任务</button>
             </div>
             <div class="card rise" style="--i:3">
               <h3>巡逻范围</h3><p class="desc">规划图原图平时不显示，只显示按钮，点开才看上传的原图。上传识别、分区与辖区选择都在这里；分区大字是代码、小字是具体巡逻区名，确认后才生效。</p>
@@ -1380,6 +1380,7 @@ body.light #updNotes code{color:var(--green2)}
             <div class="card rise" style="--i:7">
               <h3>对接密钥</h3><p class="desc">桥接密钥掩码显示；当前走私密频道外推，备案后切回桥接时用。生成新密钥须二次确认，生成后须同步 server.cfg 并重启资源。</p>
               <div class="key-box" id="keyBox" role="button" tabindex="0" aria-label="点击复制完整密钥" title="点击复制完整密钥" style="margin-top:12px"><span id="keyText" style="flex:1">尚未生成</span></div>
+              <p class="note" id="bridgeState">服务端读取密钥：未填写</p>
               <div style="display:flex;gap:9px;margin-top:11px;flex-wrap:wrap">
                 <button class="mini-btn" id="keyToggle">显示</button>
                 <button class="mini-btn" id="keyCopy">复制完整密钥</button>
@@ -1734,10 +1735,10 @@ startDots();
 /* 心跳只显示真实回传，未连接时保持 — */
 
 /* ===== 正式版功能逻辑（桌面预览版，内存数据） ===== */
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function pad2(n){return("0"+n).slice(-2)}
-function fmtClock(ts){var d=new Date(ts);return pad2(d.getHours())+":"+pad2(d.getMinutes())+":"+pad2(d.getSeconds())}
-function fmtDay(ts){var d=new Date(ts);return(d.getMonth()+1)+"月"+d.getDate()+"日 "+fmtClock(ts)}
+function esc(s){var v=String(s==null?"":s);if(v==="undefined"||v==="null"||v==="NaN")v="";return v.replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function pad2(n){n=Number(n);return isFinite(n)?("0"+n).slice(-2):"00"}
+function fmtClock(ts){var d=new Date(ts);if(!isFinite(d.getTime()))return"时间未知";return pad2(d.getHours())+":"+pad2(d.getMinutes())+":"+pad2(d.getSeconds())}
+function fmtDay(ts){var d=new Date(ts);if(!isFinite(d.getTime()))return"时间未知";return(d.getMonth()+1)+"月"+d.getDate()+"日 "+fmtClock(ts)}
 function growBars(){requestAnimationFrame(function(){$$(".bar i").forEach(function(b){if(b.dataset.w)b.style.width=b.dataset.w})})}
 function bindSwitch(id,initial,onChange){var el=$(id);if(!el)return{get:function(){return initial},set:function(){}};
   var v=!!initial;function paint(){el.classList.toggle("on",v)}paint();
@@ -1747,6 +1748,19 @@ function bindSwitch(id,initial,onChange){var el=$(id);if(!el)return{get:function
 /* 名单（服务器/分组/子频道/身份组，含可见性） */
 var DIRECTORY=[];
 var kkConnected=false; /* 连接状态单一真相：applyReal 收到真实名单才置 true，所有功能提示都看它，不再无条件报未连接 */
+/* 凭据统一状态（v0.1.9）：设置与各功能页共用同一份本机加密存储；
+   每条只要在任一处填过，另一边只显示已连接/未连接，不再出现填写框；
+   已连接以有真实返回数据为准，无返回/报错为未连接并显示原因。 */
+var kkCred={token:{filled:false,ok:false,msg:"尚未填写"},tx:{filled:false,ok:false,msg:"尚未填写"},bridge:{filled:false,ok:false,msg:"尚未填写"}};
+function kkCredLine(c){return !c.filled?"未填写":c.ok?"已连接":"未连接"+(c.msg?" · "+c.msg:"")}
+function renderCredStatus(){
+  var tv=document.getElementById("txVal");
+  if(tv){tv.textContent=kkCredLine(kkCred.tx);
+    var sub=tv.parentNode&&tv.parentNode.querySelector(".dd-sub");
+    if(sub)sub.textContent=kkCred.tx.filled?"已在设置中共用同一份凭据，点开看状态，修改去右上角齿轮设置":"点开填写并测试登录，填一次全应用共用";}
+  var bs=document.getElementById("bridgeState");
+  if(bs)bs.textContent="服务端读取密钥："+kkCredLine(kkCred.bridge)+(kkCred.bridge.filled?"（已在设置中共用，修改去右上角齿轮设置）":"");
+}
 /* 全局交互保护：已选/已填写未保存（dirty）或已保存待远程确认（pending）时，刷新绝不覆盖本地内容 */
 var kkEdit={send:false,brief:false,wl:false,bc:false,talk:false,alert:false};
 var kkPending={};
@@ -1980,6 +1994,46 @@ var draft={guildId:"",channelId:"",type:"card",title:"",segments:[{text:"",image
 var activeSeg=0;
 var templates=[];
 var sendRecords=[];
+/* 指令记录（v0.1.9）：点发送立即生成本地记录并落盘，重启保留、刷新不覆盖；
+   状态 dispatched=已下发待服务器发送，sent=服务器回传已发送，failed=失败写原因。
+   服务器回传事件不带指令 id，按类型对上最近一条待确认记录（事件时间须在下发之后）。 */
+var kkCmdRecords=(function(){try{var o=JSON.parse(localStorage.getItem("kkCmdRecordsV1")||"[]");return Array.isArray(o)?o.filter(function(r){return r&&r.id&&r.at}):[]}catch(e){return[]}})();
+function kkCmdPersist(){try{localStorage.setItem("kkCmdRecordsV1",JSON.stringify(kkCmdRecords.slice(0,100)))}catch(e){}}
+function kkCmdTarget(guildId,channelId){var g=guildOf(guildId),c=channelOf(g,channelId);return (g.name||"未知服务器")+(c.id?" · # "+c.name:"")}
+function kkCmdAdd(rec){
+  rec.status="dispatched";rec.msg="已下发，等待服务器发送";
+  kkCmdRecords=kkCmdRecords.filter(function(r){return r.id!==rec.id});
+  kkCmdRecords.unshift(rec);kkCmdRecords=kkCmdRecords.slice(0,100);kkCmdPersist();
+  renderSendRecords();if(typeof renderBriefRecords==="function")renderBriefRecords();
+  return rec;
+}
+function kkCmdFail(id,reason){
+  var r=kkCmdRecords.filter(function(x){return x.id===id})[0];if(!r)return;
+  r.status="failed";r.msg="失败："+String(reason||"未知原因");kkCmdPersist();
+  renderSendRecords();if(typeof renderBriefRecords==="function")renderBriefRecords();
+}
+var kkCmdLabels={send:"发送中心消息",status:"状态卡",brief:"立即简报"};
+function kkCmdApplyEvents(events){
+  var changed=false;
+  (events||[]).forEach(function(e){
+    if(e.kind!=="面板指令")return;
+    var kind=null;
+    Object.keys(kkCmdLabels).forEach(function(k){if(String(e.text||"").indexOf(kkCmdLabels[k])>-1)kind=k});
+    if(!kind)return;
+    /* 只对上事件时间之后、且下发在事件前 15 分钟内的最近一条待确认记录，避免误认旧事件 */
+    var cand=kkCmdRecords.filter(function(r){return r.kind===kind&&r.status==="dispatched"&&r.at<=e.at+1000&&e.at-r.at<15*60*1000})
+      .sort(function(a,b){return b.at-a.at})[0];
+    if(!cand)return;
+    if(e.ok===false){cand.status="failed";cand.msg="失败："+String(e.text||"服务器发送失败")}
+    else{cand.status="sent";cand.msg="服务器已发送 · "+fmtDay(e.at)}
+    changed=true;
+  });
+  if(changed){kkCmdPersist();renderSendRecords();if(typeof renderBriefRecords==="function")renderBriefRecords()}
+}
+function kkCmdRow(r){
+  var tag=r.status==="sent"?["tag-g","已发送","var(--green)"]:r.status==="failed"?["tag-r","失败","var(--red)"]:["tag-a","已下发","var(--amber)"];
+  return '<div class="rec-row"><span class="tl-dot" style="background:'+tag[2]+'"></span><div><b>'+esc(r.title||kkCmdLabels[r.kind]||"指令")+'</b><p>'+fmtDay(r.at)+" · "+esc(r.target||"")+" · "+esc(r.msg||"")+'</p></div><span class="tag '+tag[0]+'">'+tag[1]+"</span></div>";
+}
 function imgOf(id){return imgLib.filter(function(x){return x.id===id})[0]||null}
 function draftChars(){return draft.title.length+draft.segments.reduce(function(a,s){return a+s.text.length},0)}
 function touchDraft(){kkMarkEdit("send");var n=$("#draftNote");if(n)n.textContent="草稿已自动保存 · "+fmtClock(Date.now())+" · 切服务器、切页面都不会丢";renderPreview()}
@@ -2047,9 +2101,8 @@ function renderPreview(){
   $("#sendBtn").textContent=c.id?"发送到 # "+c.name:"发送消息（未连接）";
 }
 function renderSendRecords(){
-  $("#sendRecords").innerHTML=sendRecords.length?sendRecords.slice(0,20).map(function(r){
-    return '<div class="rec-row"><span class="tl-dot" style="background:'+(r.ok===null?"var(--amber)":r.ok?"var(--green)":"var(--red)")+'"></span><div><b>'+esc(r.target)+"</b><p>"+fmtDay(r.at)+" · "+esc(r.msg)+'</p></div><span class="tag '+(r.ok===null?"tag-a":r.ok?"tag-g":"tag-r")+'">'+(r.ok===null?"发送中":r.ok?"成功":"失败")+"</span></div>";
-  }).join(""):'<p class="desc" style="padding:14px 4px">暂无记录</p>';
+  var list=kkCmdRecords.filter(function(r){return r.kind==="send"||r.kind==="status"});
+  $("#sendRecords").innerHTML=list.length?list.slice(0,20).map(kkCmdRow).join(""):'<p class="desc" style="padding:14px 4px">暂无记录</p>';
 }
 function renderTools(){
   var sorted=TOOLS.slice().sort(function(a,b){return(toolCounts[b.id]||0)-(toolCounts[a.id]||0)});
@@ -2134,7 +2187,7 @@ function renderSegments(){
     draft.segments[+segEl.dataset.segPos].pos=b.dataset.pos;renderSegments();touchDraft()})})});
   $$("[data-seg-upload]").forEach(function(inp){inp.addEventListener("change",function(){
     var f=inp.files[0];if(!f)return;var i=+inp.dataset.segUpload;
-    var item={id:"img-"+Date.now(),name:f.name,url:URL.createObjectURL(f)};imgLib.unshift(item);
+    var item={id:"img-"+Date.now(),name:f.name,url:URL.createObjectURL(f),dataUrl:""};imgLib.unshift(item);var fr=new FileReader();fr.onload=function(){item.dataUrl=fr.result};fr.readAsDataURL(f);
     draft.segments[i].imageId=item.id;toast("图片已入图片库并贴到第 "+(i+1)+" 段");renderSegments();renderImgLib();touchDraft()})});
   $$("[data-seg-lib]").forEach(function(b){b.addEventListener("click",function(){
     var i=+b.dataset.segLib;
@@ -2174,7 +2227,7 @@ function renderImgLib(){
 }
 $("#imgUpload").addEventListener("change",function(){
   var f=this.files[0];if(!f)return;
-  imgLib.unshift({id:"img-"+Date.now(),name:f.name,url:URL.createObjectURL(f)});
+  var it2={id:"img-"+Date.now(),name:f.name,url:URL.createObjectURL(f),dataUrl:""};imgLib.unshift(it2);var fr2=new FileReader();fr2.onload=function(){it2.dataUrl=fr2.result};fr2.readAsDataURL(f);
   renderImgLib();toast("图片已入图片库");this.value="";
 });
 function renderColors(){
@@ -2284,9 +2337,9 @@ function rollWx(){var w=WEATHER_POOL[Math.floor(Math.random()*WEATHER_POOL.lengt
   var south=14+Math.floor(Math.random()*16);
   return{name:w.name,icon:w.icon,tip:w.tip,south:south,north:south-(3+Math.floor(Math.random()*3))}}
 var wx=null;
-function newTask(){return{name:"",enabled:false,paused:false,time:"",guildId:"",channelId:"",place:"",postal:"",division:"",sheriff:"",min:4,max:6,atMode:"none",roleId:"",weather:false,parts:[],jurs:[]}}
+function newTask(){return{name:"",enabled:false,paused:false,time:"",guildId:"",channelId:"",place:"",postal:"",division:"",sheriff:"",min:4,max:6,atMode:"none",roleId:"",weather:false,parts:[],jurs:[],zones:[],mapName:"",mapUrl:""}}
 var briefTasks=[newTask()];
-var briefIdx=0,briefSaved=JSON.stringify(briefTasks),pickedZones=[];
+var briefIdx=0,briefSavedTasks=[JSON.stringify(briefTasks[0])],pickedZones=[];/* 每任务独立保存快照：只保存当前任务，其他任务未保存修改不连带下发 */
 var zones=[];
 function mapSvgUrl(zoneList){
   var cells=zoneList.map(function(z,i){var x=20+(i%4)*150,y=20+Math.floor(i/4)*120;
@@ -2298,6 +2351,8 @@ var mapImage=null;
 var pendingMap=null,zoneEditing=false,focusZone="";
 var briefRecords=[];
 function task(){return briefTasks[Math.min(briefIdx,briefTasks.length-1)]}
+function storeTaskMap(){var t=task();if(!t)return;t.zones=zones;t.mapName=mapImage?mapImage.name:(t.mapName||"")}
+function loadTaskMap(){var t=task();zones=(t&&t.zones)||[];mapImage=t&&t.mapName?{name:t.mapName,url:t.mapUrl||""}:null;pendingMap=null}
 function zoneLabel(id){var z=zones.filter(function(x){return x.id===id})[0];return z&&z.name?id+" 区（"+z.name+"）":id+" 区"}
 function poolZones(){var t=task();return zones.filter(function(z){return t.parts.indexOf(z.part)>-1||t.jurs.some(function(j){return z.jurs.indexOf(j)>-1})}).map(function(z){return z.id})}
 function rollZones(silent){
@@ -2307,7 +2362,7 @@ function rollZones(silent){
   var start=Math.floor(Math.random()*Math.max(1,pool.length-count+1));
   pickedZones=pool.slice(start,start+count);
 }
-function briefDirtyCheck(){$("#briefDirty").style.display=JSON.stringify(briefTasks)===briefSaved?"none":""}
+function briefDirtyCheck(){var cur=JSON.stringify(task());$("#briefDirty").style.display=cur===briefSavedTasks[briefIdx]?"none":"";$("#briefDirty").textContent="当前任务有未保存修改"}
 function renderBriefPreview(){
   var t=task(),lines=[],n=0;
   function line(label,val){n++;lines.push("<b>"+n+". "+label+"</b>："+esc(val))}
@@ -2360,17 +2415,22 @@ function renderZones(){
 function renderPending(){
   var area=$("#pendingArea");
   if(!pendingMap){area.innerHTML="";return}
-  area.innerHTML='<div class="warnbox" style="margin-top:13px"><b>待确认</b>：新规划图「'+esc(pendingMap.name)+'」当前有 '+pendingMap.zones.length+' 个区域，确认后才生效；暂无识别结果时可手动添加。</div>'
+  area.innerHTML='<div class="warnbox" style="margin-top:13px"><b>待确认</b>：新规划图「'+esc(pendingMap.name)+'」当前有 '+pendingMap.zones.length+' 个区域，确认后才生效；识别结果可直接改，改完再确认。</div>'
+    +(pendingMap.error?'<div class="warnbox" style="margin-top:9px"><b>识别未完成</b>：'+esc(pendingMap.error)+'。当前巡逻池不会被清空；可换清晰原图重传，或在下方手动添加。</div>':"")
     +'<div class="zone-grid">'+pendingMap.zones.map(function(z){
-      return '<div class="zone"><span class="zc">'+z.id+'</span><span class="zn">'+esc(z.name||"未标区名")+'</span><span class="zm" style="opacity:1;transform:none">'+(z.part==="north"?"北部":"南部")+" · "+z.jurs.join("/")+'</span><button class="mini-btn danger" data-pending-del="'+z.id+'" style="margin-top:8px">删除区域</button></div>'}).join("")+"</div>"
-    +(pendingMap.zones.length?"":'<p class="note">还没有区域：可以重新上传识别，或在下方逐个手动添加，添加后同样能确认生效。</p>')
+      return '<div class="zone"><span class="zc">'+z.id+'</span>'
+      +'<input class="inp" data-pz-name="'+z.id+'" value="'+esc(z.name||"")+'" placeholder="具体巡逻区名" style="margin-top:6px" aria-label="'+z.id+'区具体巡逻区名">'
+      +'<div style="display:flex;gap:6px;margin-top:6px"><select class="inp" data-pz-part="'+z.id+'" style="flex:1" aria-label="'+z.id+'区南北"><option value="north"'+(z.part==="north"?" selected":"")+'>北部</option><option value="south"'+(z.part!=="north"?" selected":"")+'>南部</option></select>'
+      +'<input class="inp" data-pz-jurs="'+z.id+'" value="'+esc((z.jurs||[]).join("/"))+'" placeholder="辖区" style="flex:1" aria-label="'+z.id+'区辖区"></div>'
+      +'<button class="mini-btn danger" data-pending-del="'+z.id+'" style="margin-top:8px">删除区域</button></div>'}).join("")+"</div>"
+    +(pendingMap.zones.length?"":'<p class="note">还没有区域：0 个区域时不能确认生效（防止清空巡逻池）。可以重新上传识别，或在下方逐个手动添加。</p>')
     +'<label class="fl">手动添加区域</label><div style="display:flex;gap:8px;flex-wrap:wrap">'
     +'<input class="inp" id="mzId" placeholder="编号 如 A" style="width:110px" aria-label="手动添加区域编号">'
     +'<input class="inp" id="mzName" placeholder="具体巡逻区名 如 洛克福德山" style="flex:1;min-width:160px" aria-label="手动添加区域巡逻区名">'
     +'<input class="inp" id="mzJurs" placeholder="辖区 如 LSPD/LSSD" style="width:160px" aria-label="手动添加区域辖区">'
     +'<select class="inp" id="mzPart" data-caption="选择南北" style="width:150px"><option value="north" data-icon="北" data-tone="#4da3ff" data-desc="北部">北部</option><option value="south" data-icon="南" data-tone="#ffb454" data-desc="南部">南部</option></select>'
     +'<button class="btn btn-g btn-sm" id="mzAdd">添加区域</button></div>'
-    +'<div style="display:flex;gap:9px;margin-top:13px;flex-wrap:wrap"><button class="btn btn-p btn-sm" id="mapConfirm">确认生效</button><button class="btn btn-g btn-sm" id="mapAbandon">放弃这次识别</button></div>';
+    +'<div style="display:flex;gap:9px;margin-top:13px;flex-wrap:wrap"><button class="btn btn-p btn-sm" id="mapConfirm"'+(pendingMap.zones.length?"":" disabled")+'>确认生效</button><button class="btn btn-g btn-sm" id="mapAbandon">放弃这次识别</button></div>';
   enhanceSelect(area.querySelector("#mzPart"));
   $$("[data-pending-del]",area).forEach(function(b){b.addEventListener("click",function(){
     pendingMap.zones=pendingMap.zones.filter(function(z){return z.id!==b.dataset.pendingDel});renderPending()})});
@@ -2384,7 +2444,13 @@ function renderPending(){
     renderPending();
   });
   area.querySelector("#mapConfirm").addEventListener("click",function(){
-    kkMarkEdit("brief");zones=pendingMap.zones;mapImage=pendingMap.image;pendingMap=null;
+    if(!pendingMap.zones.length){toast("0 个区域不能确认生效，已阻止清空巡逻池");return}
+    pendingMap.zones.forEach(function(z){
+      var n=area.querySelector('[data-pz-name="'+z.id+'"]'),pt=area.querySelector('[data-pz-part="'+z.id+'"]'),jr=area.querySelector('[data-pz-jurs="'+z.id+'"]');
+      if(n)z.name=n.value.trim();if(pt)z.part=pt.value;if(jr)z.jurs=jr.value.split(/[/,，、\s]+/).filter(Boolean);
+    });
+    kkMarkEdit("brief");zones=pendingMap.zones;mapImage=pendingMap.image;pendingMap=null;storeTaskMap();
+    if(mapImage&&mapImage.dataUrl&&window.kkDesktop&&window.kkDesktop.kookUploadImage){var _t=task();window.kkDesktop.kookUploadImage(mapImage.dataUrl,mapImage.name).then(function(u){_t.mapUrl=u;mapImage.url=u}).catch(function(){toast("规划图已确认，但图片上传失败，发送时可能不带图，保存前请重试上传")})}
     rollZones(true);renderPending();renderZones();renderBriefPreview();renderMapStatus();
     toast("区域清单已确认生效，规划图已更新");
   });
@@ -2398,22 +2464,112 @@ function renderMapStatus(){
   viewBtn.textContent=(pendingMap||mapImage)?"点击查看规划图":"没有规划图";
   viewBtn.classList.toggle("is-empty",!(pendingMap||mapImage));
 }
-function simulateRecognize(image){
-  $("#mapStatus").innerHTML='<div class="okbox">规划图已保存，正在识别区域与具体巡逻区名…</div>';
-  setTimeout(function(){
-    pendingMap={name:image.name,image:image,zones:[]};
-    renderPending();renderMapStatus();toast("规划图已上传，待确认区域（暂无识别结果，可手动添加）");
-  },1400);
+/* 规划图识别：本地 OCR 读图面文字 + 已知分区词库匹配（A–K / A–N 两套），结果可编辑、确认才生效。
+   明说适用范围：认的是图例/区名文字，不是看懂色块边界；换全新分区命名时匹配不到会明说原因，可手动添加。 */
+var KK_ZONE_DICTS=[
+ {label:"A–K 十一区",zones:[
+  {id:"A",name:"佩里托湾&北部山区",part:"north",jurs:["BCSO","SAHP"]},
+  {id:"B",name:"葡萄籽&阿拉莫海",part:"north",jurs:["BCSO","SAHP"]},
+  {id:"C",name:"桑迪海岸",part:"north",jurs:["BCSO","SAHP"]},
+  {id:"D",name:"哈莫尼及周边地区",part:"north",jurs:["BCSO","SAHP"]},
+  {id:"E",name:"桑库多&南部山区",part:"north",jurs:["BCSO","SAHP"]},
+  {id:"F",name:"好麦坞丘陵&剧院&水库",part:"south",jurs:["LSPD","SAHP"]},
+  {id:"G",name:"好麦坞&罗克福德山&米罗公园",part:"south",jurs:["LSPD","SAHP"]},
+  {id:"H",name:"洛圣都市区&小首尔&德尔佩罗",part:"south",jurs:["LSPD","SAHP"]},
+  {id:"I",name:"南洛圣都区域&东洛圣都区域",part:"south",jurs:["LSSD","SAHP"]},
+  {id:"J",name:"洛圣都国际机场&码头",part:"south",jurs:["LSSD","SAHP"]},
+  {id:"K",name:"东部山地&帕洛米诺高地",part:"south",jurs:["LSSD","SAHP"]}]},
+ {label:"A–N 十四区",zones:[
+  {id:"A",name:"佩里托湾区",part:"north",jurs:["BCSO","SAHP"]},
+  {id:"B",name:"北布莱恩—格雷普籽区",part:"north",jurs:["BCSO","SAHP"]},
+  {id:"C",name:"奇利亚德山区",part:"north",jurs:["BCSO","SAHP"]},
+  {id:"D",name:"桑迪海岸—大塞诺拉沙漠区",part:"north",jurs:["BCSO","SAHP"]},
+  {id:"E",name:"赞库多—通瓦山区",part:"north",jurs:["BCSO","SAHP"]},
+  {id:"F",name:"哈莫尼—塔塔维昂山区",part:"north",jurs:["BCSO","SAHP"]},
+  {id:"G",name:"好麦坞山—罗克福德山区",part:"south",jurs:["LSPD","SAHP"]},
+  {id:"H",name:"好麦坞—市中心区",part:"south",jurs:["LSPD","SAHP"]},
+  {id:"I",name:"东洛圣都—镜湖区",part:"south",jurs:["LSSD","SAHP"]},
+  {id:"J",name:"德尔佩罗—威斯普奇海滩区",part:"south",jurs:["LSPD","SAHP"]},
+  {id:"K",name:"中洛圣都区（小首尔—草莓）",part:"south",jurs:["LSPD","SAHP"]},
+  {id:"L",name:"拉普埃尔塔—洛圣都国际机场区",part:"south",jurs:["LSSD","SAHP"]},
+  {id:"M",name:"南洛圣都—戴维斯区",part:"south",jurs:["LSSD","SAHP"]},
+  {id:"N",name:"埃利森岛—洛圣都港区",part:"south",jurs:["LSSD","SAHP"]}]}
+];
+function kkMatchZones(ocrText){
+  var flat=String(ocrText||"").replace(/[\s|｜·・:：,，;；()（）\[\]{}<>《》"'“”‘’]/g,"");
+  var best=null;
+  KK_ZONE_DICTS.forEach(function(dict){
+    var matched=[];
+    dict.zones.forEach(function(z){
+      var keys=z.name.split(/[&—\-（]/).map(function(k){return k.replace(/[)）区]/g,"")}).filter(function(k){return k.length>=2});
+      var hit=0,total=0;
+      keys.forEach(function(k){total+=k.length;
+        if(flat.indexOf(k)>-1)hit+=k.length;
+        else{var c=0;for(var i=0;i<k.length;i++)if(flat.indexOf(k[i])>-1)c++;hit+=c*0.5}});
+      if(total&&hit/total>=0.62)matched.push({id:z.id,name:z.name,part:z.part,jurs:z.jurs.slice(),score:hit/total});
+    });
+    if(!best||matched.length>best.zones.length)best={label:dict.label,zones:matched};
+  });
+  return best;
+}
+function kkOcrVariant(img,invert){
+  var max=2600,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  var c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  var ctx=c.getContext("2d");ctx.drawImage(img,0,0,c.width,c.height);
+  if(invert){var d=ctx.getImageData(0,0,c.width,c.height),px=d.data;
+    for(var i=0;i<px.length;i+=4){var g=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];var v=g>150?0:255;px[i]=px[i+1]=px[i+2]=v}
+    ctx.putImageData(d,0,0)}
+  return c;
+}
+function kkLoadOcr(){
+  if(window.Tesseract)return Promise.resolve();
+  return new Promise(function(res,rej){var sc=document.createElement("script");
+    sc.src="vendor/ocr/tesseract.min.js";sc.onload=res;sc.onerror=function(){rej(new Error("识别组件加载失败"))};
+    document.head.appendChild(sc)});
+}
+function recognizeMap(image){
+  $("#mapStatus").innerHTML='<div class="okbox">规划图已收到，正在本地识别分区代码、区名、南北与辖区…（首次识别要加载识别组件，稍等）</div>';
+  var img=new Image();
+  img.onload=function(){
+    kkLoadOcr().then(function(){
+      var localOpts={workerPath:"vendor/ocr/worker.min.js",corePath:"vendor/ocr/tesseract-core-simd-lstm.wasm.js",langPath:"vendor/ocr",gzip:true};
+      var cdnOpts={workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js",corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5/tesseract-core-simd-lstm.wasm.js",langPath:"https://tessdata.projectnaptha.com/4.0.0",gzip:true};
+      function run(opts){return Tesseract.recognize(kkOcrVariant(img,false),"chi_sim+eng",opts).then(function(r1){
+        return Tesseract.recognize(kkOcrVariant(img,true),"chi_sim+eng",opts).then(function(r2){
+          return (r1.data.text||"")+"\n"+(r2.data.text||"")});})}
+      return run(localOpts).catch(function(){return run(cdnOpts)});
+    }).then(function(text){
+      var m=kkMatchZones(text);
+      if(m&&m.zones.length>=3){
+        pendingMap={name:image.name,image:image,zones:m.zones,error:""};
+        renderPending();renderMapStatus();
+        toast("已识别 "+m.zones.length+" 个区域（"+m.label+"词库匹配），请核对可编辑，确认后才生效");
+      }else{
+        pendingMap={name:image.name,image:image,zones:m?m.zones:[],
+          error:"图面文字只匹配到 "+(m?m.zones.length:0)+" 个已知分区，不足 3 个，可能是图太糊、图例太小，或分区命名不在 A–K / A–N 已知词库里"};
+        renderPending();renderMapStatus();
+        toast("识别未完成：原因已写在待确认区，巡逻池未被清空");
+      }
+    }).catch(function(e){
+      pendingMap={name:image.name,image:image,zones:[],error:"本地识别组件出错："+(e&&e.message||e)};
+      renderPending();renderMapStatus();toast("识别失败，原因已写在待确认区");
+    });
+  };
+  img.onerror=function(){
+    pendingMap={name:image.name,image:image,zones:[],error:"这张图读不出来，换 JPG/PNG 原图再传"};
+    renderPending();renderMapStatus();
+  };
+  img.src=image.url;
 }
 $("#mapUpload").addEventListener("change",function(){
   var f=this.files[0];if(!f)return;
   if(!/^image\//.test(f.type)){toast("这张图读不出来，换 JPG/PNG 再传");return}
-  simulateRecognize({name:f.name,url:URL.createObjectURL(f)});this.value="";
+  var _mi={name:f.name,url:URL.createObjectURL(f),dataUrl:""};var _fr=new FileReader();_fr.onload=function(){_mi.dataUrl=_fr.result};_fr.readAsDataURL(f);recognizeMap(_mi);this.value="";
 });
 $("#mapReRecog").addEventListener("click",function(){
   if(!mapImage){toast("当前规划图不在面板里，请上传新规划图识别");return}
-  toast("暂无识别结果，可手动添加区域");
-  simulateRecognize(mapImage);
+recognizeMap(mapImage);
 });
 /* 点开按钮才显示上传的原图 */
 function openMapOriginal(){
@@ -2446,12 +2602,15 @@ $("#zoneMax").addEventListener("change",function(){kkMarkEdit("brief");task().ma
 $("#wxRoll").addEventListener("click",function(){kkMarkEdit("brief");wx=rollWx();renderBriefPreview();toast("已随机一版天气："+wx.name)});
 var taskEnabledSw=bindSwitch("#taskEnabledSw",true,function(v){kkMarkEdit("brief");task().enabled=v;toast(v?"任务已启用":"任务已停用");renderTaskList();briefDirtyCheck()});
 var taskWeatherSw=bindSwitch("#taskWeatherSw",true,function(v){kkMarkEdit("brief");task().weather=v;toast(v?"随机天气已开启":"随机天气已关闭，天气行整行消失");renderBriefPreview()});
+var taskPauseSw=bindSwitch("#taskPauseSw",false,function(v){kkMarkEdit("brief");task().paused=v;
+  var pd=$("#taskPauseDesc");if(pd)pd.textContent=v?"开：已暂停，不会自动发送，关掉即恢复。":"关：正常发送。开：已暂停，不自动发送，关掉即恢复。";
+  toast(v?"任务已暂停，不会自动发送，保存当前任务后下发":"任务已恢复，保存当前任务后下发");renderTaskList();briefDirtyCheck();tickBrief()});
 function renderTaskList(){
   $("#taskList").innerHTML=briefTasks.map(function(t,i){
     var g=guildOf(t.guildId),c=channelOf(g,t.channelId);
     return '<button class="task-row'+(i===briefIdx?" on":"")+'" data-task="'+i+'"><span style="flex:1;min-width:0"><b>'+esc(t.name||"未命名任务")+"</b><p>"+(t.time?"每日 "+t.time:"未设置时间")+" · "+esc(g.name.split("|")[0].trim())+(c.id?" · # "+esc(c.name):"")+'</p></span><span class="tag '+(t.paused?"tag-a":t.enabled?"tag-g":"tag-r")+'">'+(t.paused?"已暂停":t.enabled?"启用":"停用")+"</span></button>";
   }).join("");
-  $$("[data-task]").forEach(function(b){b.addEventListener("click",function(){briefIdx=+b.dataset.task;syncTaskUI()})});
+  $$("[data-task]").forEach(function(b){b.addEventListener("click",function(){storeTaskMap();briefIdx=+b.dataset.task;loadTaskMap();syncTaskUI()})});
 }
 function syncTaskUI(keepZones){
   var t=task(),g=guildOf(t.guildId);
@@ -2463,11 +2622,10 @@ function syncTaskUI(keepZones){
   $("#taskPlace").value=t.place||"";$("#taskPostal").value=t.postal||"";$("#taskDivision").value=t.division||"";$("#taskSheriff").value=t.sheriff||"";
   $$("#atModeSeg [data-at]").forEach(function(b){b.classList.toggle("on",b.dataset.at===t.atMode)});
   $("#atRoleWrap").style.display=t.atMode==="role"?"":"none";
-  taskEnabledSw.set(t.enabled);taskWeatherSw.set(t.weather);var pb=$("#taskPauseBtn");if(pb)pb.textContent=t.paused?"恢复任务":"暂停任务";var pd=$("#taskPauseDesc");if(pd)pd.textContent=t.paused?"已暂停：不会自动发送，点恢复后按原时间继续。":"暂停后不自动发送，恢复后按原时间继续。";
+  taskEnabledSw.set(t.enabled);taskWeatherSw.set(t.weather);taskPauseSw.set(t.paused);var pd=$("#taskPauseDesc");if(pd)pd.textContent=t.paused?"开：已暂停，不会自动发送，关掉即恢复。":"关：正常发送。开：已暂停，不自动发送，关掉即恢复。";
   $("#zoneMin").value=t.min;$("#zoneMax").value=t.max;
   if(!(keepZones&&pickedZones.length&&pickedZones.every(function(id){return poolZones().indexOf(id)>-1})))rollZones(true);renderZones();renderBriefPreview();renderMapStatus();
 }
-$("#taskPauseBtn").addEventListener("click",function(){kkMarkEdit("brief");var t=task();t.paused=!t.paused;toast(t.paused?"任务已暂停，不会自动发送，保存全部任务后下发":"任务已恢复，保存全部任务后下发");syncTaskUI();briefDirtyCheck();tickBrief()});
 $("#taskName").addEventListener("input",function(){kkMarkEdit("brief");task().name=this.value;renderTaskList();briefDirtyCheck()});
 $("#taskPlace").addEventListener("input",function(){kkMarkEdit("brief");task().place=this.value;renderBriefPreview()});
 $("#taskPostal").addEventListener("input",function(){kkMarkEdit("brief");task().postal=this.value;renderBriefPreview()});
@@ -2483,15 +2641,15 @@ $("#taskChannel").addEventListener("change",function(){kkMarkEdit("brief");task(
 $("#taskRole").addEventListener("change",function(){kkMarkEdit("brief");task().roleId=this.value;briefDirtyCheck()});
 $$("#atModeSeg [data-at]").forEach(function(b){b.addEventListener("click",function(){
   kkMarkEdit("brief");task().atMode=b.dataset.at;syncTaskUI()})});
-$("#taskAdd").addEventListener("click",function(){kkMarkEdit("brief");briefTasks.push(newTask());briefIdx=briefTasks.length-1;syncTaskUI();toast("已新增任务，改完记得保存全部任务")});
+$("#taskAdd").addEventListener("click",function(){storeTaskMap();kkMarkEdit("brief");briefTasks.push(newTask());briefSavedTasks.push(null);briefIdx=briefTasks.length-1;loadTaskMap();syncTaskUI();toast("已新增任务，改完记得保存当前任务")});
 $("#taskCopy").addEventListener("click",function(){
-  kkMarkEdit("brief");var copy=JSON.parse(JSON.stringify(task()));copy.name=copy.name+" 副本";
-  briefTasks.splice(briefIdx+1,0,copy);briefIdx++;syncTaskUI();toast("已复制当前任务");
+  storeTaskMap();kkMarkEdit("brief");var copy=JSON.parse(JSON.stringify(task()));copy.name=copy.name+" 副本";
+  briefTasks.splice(briefIdx+1,0,copy);briefSavedTasks.splice(briefIdx+1,0,null);briefIdx++;loadTaskMap();syncTaskUI();toast("已复制当前任务");
 });
 $("#taskDelete").addEventListener("click",function(){
   if(briefTasks.length<=1){toast("至少保留一个简报任务");return}
-  confirmModal("删除任务","确定删除简报任务「"+esc(task().name)+"」？保存全部任务后生效。","删除",function(){
-    kkMarkEdit("brief");briefTasks.splice(briefIdx,1);briefIdx=Math.max(0,briefIdx-1);syncTaskUI();toast("任务已删除，保存后生效")});
+  confirmModal("删除任务","确定删除简报任务「"+esc(task().name)+"」？保存当前任务后生效。","删除",function(){
+    kkMarkEdit("brief");briefTasks.splice(briefIdx,1);briefSavedTasks.splice(briefIdx,1);briefIdx=Math.max(0,briefIdx-1);syncTaskUI();toast("任务已删除，保存后生效")});
 });
 function openTimePicker(current,onConfirm){
   var parts=(current||"").split(":").map(Number),vals=[parts[0]||0,parts[1]||0,parts[2]||0],maxes=[23,59,59],labs=["时","分","秒"];
@@ -2527,24 +2685,34 @@ function openTimePicker(current,onConfirm){
 $("#taskTimeBtn").addEventListener("click",function(){
   openTimePicker(task().time,function(time){
     kkMarkEdit("brief");task().time=time;$("#taskTimeVal").textContent=time;renderTaskList();briefDirtyCheck();
-    toast("发送时间已选好：每日 "+time+"，保存全部任务后生效");
+    toast("发送时间已选好：每日 "+time+"，保存当前任务后生效");
   });
 });
 function saveBrief(){
-  briefSaved=JSON.stringify(briefTasks);kkPending.brief=kkSnap({tasks:briefTasks,zones:zones});kkEdit.brief=false;briefDirtyCheck();
-  if(kkConnected){kkMark("briefSave");toast("全部简报任务已保存，正在下发到机器人…")}
-  else toast("任务已保存到本地，尚未连接服务器，未下发");
+  storeTaskMap();briefSavedTasks[briefIdx]=JSON.stringify(task());
+  kkPending.brief=kkSnap({tasks:publishBriefTasks(),zones:zones});kkEdit.brief=false;briefDirtyCheck();
+  if(kkConnected){kkMark("briefSave");toast("当前任务「"+(task().name||"未命名")+"」已保存，正在下发到机器人…（只保存当前任务，其他任务不受影响）")}
+  else toast("当前任务已保存到本地，尚未连接服务器，未下发");
+}
+function publishBriefTasks(){
+  var out=[];
+  briefTasks.forEach(function(t,i){
+    if(i===briefIdx)out.push(t);
+    else if(briefSavedTasks[i])out.push(JSON.parse(briefSavedTasks[i]));
+    /* 其他未保存的新任务不连带下发 */
+  });
+  return out;
 }
 $("#briefSave").addEventListener("click",saveBrief);
 $("#briefSaveTop").addEventListener("click",saveBrief);
 function renderBriefRecords(){
-  $("#briefRecords").innerHTML=briefRecords.length?briefRecords.slice(0,20).map(function(r){
-    return '<div class="rec-row"><span class="tl-dot" style="background:'+(r.ok?"var(--green)":"var(--red)")+'"></span><div><b>'+esc(r.target)+"</b><p>"+fmtDay(r.at)+" · "+esc(r.msg)+'</p></div><span class="tag '+(r.ok?"tag-g":"tag-r")+'">'+(r.ok?"成功":"失败")+"</span></div>";
-  }).join(""):'<p class="desc" style="padding:14px 4px">暂无记录</p>';
+  var list=kkCmdRecords.filter(function(r){return r.kind==="brief"});
+  $("#briefRecords").innerHTML=list.length?list.slice(0,20).map(kkCmdRow).join(""):'<p class="desc" style="padding:14px 4px">暂无记录</p>';
 }
 $("#briefNow").addEventListener("click",function(){
-  if(!kkConnected){toast("尚未连接服务器，不能发送简报");return}
-  kkMark("briefNow");toast("指令下发中，服务器机器人发送简报…");
+  if(!kkConnected){toast("立即发送失败：尚未连接服务器，未下发任何指令");return}
+  if(!poolZones().length){toast("立即发送被拦截：巡逻池 0 区，先上传识别规划图并确认生效，再发简报");return}
+  kkMark("briefNow");/* 成功/失败提示由适配层下发结果决定，这里不预先报成功，保存提示与立即发送提示分离 */
 });
 function setFlip(id,val){var el=$(id);if(!el)return;var b=el.querySelector("b");
   if(b.textContent!==val){b.textContent=val;el.classList.remove("tick");void el.offsetWidth;el.classList.add("tick")}}
@@ -2576,7 +2744,7 @@ syncTaskUI();renderBriefRecords();tickBrief();setInterval(tickBrief,1000);
 /* ===== 白名单审核 ===== */
 var wlCfg={enabled:false,testMode:false,guildId:"",channelId:"",authRoles:[],fallbackRole:"",txUrl:"",txUser:"",txTested:false};
 var wlRecords=[];
-var stTag={wait:'<span class="tag tag-a">待人工</span>',pass:'<span class="tag tag-g">已通过</span>',rej:'<span class="tag tag-r">已拒绝</span>',test:'<span class="tag tag-b">测试记录</span>',fail:'<span class="tag tag-r">处理失败</span>'};
+var stTag={wait:'<span class="tag tag-a">待人工</span>',pass:'<span class="tag tag-g">已通过</span>',rej:'<span class="tag tag-r">已拒绝</span>',test:'<span class="tag tag-b">测试记录</span>',fail:'<span class="tag tag-r">处理失败</span>',hist:'<span class="tag">历史记录</span>',unknown:'<span class="tag">状态未知</span>'};
 var curFilter="all",wlBaseline=null,reviewOn=false;
 /* 方案一最新版：纵向匀速不停循环。同一份记录渲染两组首尾相接，轨道平移 -50% 无缝回到起点；
    时长按内容高度换算（约 30px/秒），条数变多变少速度都不变；一屏放得下就不循环 */
@@ -2595,9 +2763,10 @@ function syncRecLoop(){
 }
 function renderRecs(){
   var q=($("#recSearch").value||"").trim();
-  var list=wlRecords.filter(function(r){return(curFilter==="all"||r.st===curFilter)&&(!q||(r.name+r.code+r.role).indexOf(q)>-1)});
+  var list=wlRecords.filter(function(r){return(curFilter==="all"||r.st===curFilter)&&(!q||((r.name||"")+(r.code||"")+(r.role||"")).indexOf(q)>-1)});
   var rows=list.map(function(r){
-    return '<div class="rec"><span class="ava" style="background:'+r.color+'">'+esc(r.name.slice(-2))+'</span><div><b>'+esc(r.name)+'</b> <span style="color:var(--faint);font-size:12px">识别码 '+esc(r.code)+"</span><p>申请 "+esc(r.role)+" · "+r.time+" · "+esc(r.note)+"</p></div>"+stTag[r.st]+"</div>";
+    var name=r.name||"未知申请人";
+    return '<div class="rec"><span class="ava" style="background:'+(r.color||"#22c98d")+'">'+esc(name.slice(-2))+'</span><div><b>'+esc(name)+'</b> <span style="color:var(--faint);font-size:12px">识别码 '+esc(r.code||"未填")+"</span><p>申请 "+esc(r.role||"未填身份组")+" · "+esc(r.time||"时间未知")+(r.note?" · "+esc(r.note):"")+"</p></div>"+(stTag[r.st]||stTag.unknown)+"</div>";
   }).join("");
   $("#recList").innerHTML=list.length
     ?'<div class="rec-track"><div class="rec-group">'+rows+'</div><div class="rec-group" aria-hidden="true">'+rows+"</div></div>"
@@ -2685,7 +2854,7 @@ function syncWlSelects(){
   fillSelect($("#fallbackRole"),roleOptions(g,"不设降级身份组"),wlCfg.fallbackRole);
   var names=wlCfg.authRoles.map(function(id){var r=g.roles.filter(function(x){return x.id===id})[0];return r?r.name:id});
   $("#authRolesVal").textContent=names.length?"已选 "+names.length+" 个："+names.join("、"):"未选择授权审核身份组，点开选择";
-  $("#txVal").textContent=wlCfg.txUrl?"已填写 · "+wlCfg.txUrl:"待配置";
+  renderCredStatus();
 }
 $("#wlGuild").addEventListener("change",function(){
   kkMarkEdit("wl");wlCfg.guildId=this.value;var g=guildOf(wlCfg.guildId);
@@ -2706,6 +2875,18 @@ $$("[data-emoji-for]").forEach(function(b){b.addEventListener("click",function()
   $$("[data-emoji]",body).forEach(function(x){x.addEventListener("click",function(){kkMarkEdit("wl");input.value=x.dataset.emoji;closeModal();toast("表情已选 "+x.dataset.emoji+"，保存配置后生效")})});
 })});
 $("#txBtn").addEventListener("click",function(){
+  if(kkCred.tx.filled){ /* 已在齿轮设置填过：这里只显示连接状态，不再出现填写框 */
+    var b0=openModal("txAdmin 对接","凭据已在右上角齿轮设置中填写，这里与设置共用同一份，不用再填。连接状态以真实测试返回为准。",
+      '<div class="'+(kkCred.tx.ok?"okbox":"warnbox")+'"><b>'+(kkCred.tx.ok?"已连接":"未连接")+"</b>"+(kkCred.tx.msg?" · "+esc(kkCred.tx.msg):"")+"</div>"
+      +'<div class="gm-foot"><button class="btn btn-g" id="txRetest">重新测试连接</button><button class="btn btn-p" id="txGoSettings">去齿轮设置修改</button></div>');
+    b0.querySelector("#txRetest").addEventListener("click",function(){
+      var btn=this;btn.disabled=true;btn.textContent="测试中…";
+      var done=function(){btn.disabled=false;btn.textContent="重新测试连接";closeModal();toast("txAdmin："+kkCredLine(kkCred.tx))};
+      if(window.__kkTxTest)window.__kkTxTest(wlCfg.txUrl,wlCfg.txUser,"").then(done).catch(done);else done();
+    });
+    b0.querySelector("#txGoSettings").addEventListener("click",function(){closeModal();var g=document.getElementById("settingsBtn");if(g)g.click()});
+    return;
+  }
   var tested=wlCfg.txTested;
   var b=openModal("txAdmin 对接","专用管理员账号，只开白名单权限，无需 Cfx ID；先测试登录，测通才能保存。密码只存后台，已保存的不回显。",
     '<div class="warnbox"><b>风险提示</b>：txAdmin 地址目前是 http 明文，登录信息在传输中不加密；是否上 HTTPS 待主人决定。</div>'
@@ -2903,7 +3084,9 @@ $("#keyBox").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===
 $("#keyRegen").addEventListener("click",function(){
   confirmModal("生成新密钥","生成后旧密钥立即失效，必须同步 server.cfg 并重启资源才生效。确定生成？","生成新密钥",function(){
     bridgeKey=newBridgeKey();
-    keyShown=false;renderKey();toast("新密钥已生成，请同步 server.cfg");
+    keyShown=false;renderKey();
+    if(window.__kkSaveBridge)window.__kkSaveBridge(bridgeKey); /* 与齿轮设置共用同一份存储，任一处修改全应用同步 */
+    toast("新密钥已生成并保存到共用凭据，请同步 server.cfg");
   });
 });
 var syncVer=null,syncApplied=null,botBeatAt=null;
@@ -3211,11 +3394,16 @@ document.addEventListener("pointerdown",function(e){
   document.addEventListener("click",function(){setTimeout(checkStuck,60)});
   checkStuck();
 })();
-window.__kkBridge={getBridgeKey:function(){return bridgeKey},setBridgeKey:function(k){bridgeKey=String(k||'');try{renderKey()}catch(e){}},setTx:function(url,user,tested){wlCfg.txUrl=url||'';wlCfg.txUser=user||'';wlCfg.txTested=!!tested;try{syncWlSelects()}catch(e){}},applyLinkRates:applyLinkRates,
+window.__kkBridge={getBridgeKey:function(){return bridgeKey},setBridgeKey:function(k){bridgeKey=String(k||'');try{renderKey()}catch(e){}},setTx:function(url,user,tested){wlCfg.txUrl=url||'';wlCfg.txUser=user||'';wlCfg.txTested=!!tested;try{syncWlSelects()}catch(e){}},
+setCredStatus:function(s){if(!s)return;["token","tx","bridge"].forEach(function(k){if(s[k])kkCred[k]=Object.assign({},kkCred[k],s[k])});
+ if(kkCred.token.ok)kkCred.bridge.ok=kkCred.bridge.filled?kkCred.bridge.ok:false;
+ renderCredStatus();},
+applyLinkRates:applyLinkRates,
 applyReal:function(d){
  /* 刷新合并原则（全局）：远程数据只更新未被用户改动的部分；
     已选/已填写未保存（kkEdit）或已保存待远程确认（kkPending）一律保留本地，绝不回默认/旧值 */
  if(d.directory&&d.directory.length){DIRECTORY=d.directory;kkConnected=true;
+  kkCred.token.filled=true;kkCred.token.ok=true;kkCred.token.msg="已有服务器名单返回";renderCredStatus();
   if(!kkPending.talk){talkGuild=d.talk?d.talk.guildId:DIRECTORY[0].id;talkChannel={guildId:talkGuild,channelId:d.talk?d.talk.channelId:""};}
   /* 发送目标：已选服务器有效就保留，只在频道失效时换同服务器第一个频道，不跳默认服务器 */
   if(typeof draft!=="undefined"){
@@ -3233,20 +3421,23 @@ applyReal:function(d){
   var bct=document.getElementById("botConnTxt");if(bct)bct.textContent="已连接真实服务器";
   var bs0=document.getElementById("botState");if(bs0&&bs0.textContent.indexOf("未知")>-1)bs0.textContent="机器人在线";
   refreshDirectory(false);}
- if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;players=(o.players||[]).map(function(p){return{name:p.name||p.role_name||"未知角色",dept:p.job||p.dept||"",rank:p.rank||"",duty:!!p.duty,loginMin:p.online_min||p.login_min||0,color:"#22c98d"}});}
- if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind,text:e.text,ok:e.ok!==false}});
-  wlRecords=(st.wl_records||[]).map(function(r){return{name:r.name,username:r.username,code:r.code||"",role:r.role,at:(r.at||0)*1000,status:r.status==="passed"?"pass":r.status==="rejected"?"reject":r.status==="history"?"wait":"wait",detail:r.detail||""}});
+ if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;
+  if(kkCred.bridge.filled){kkCred.bridge.ok=true;kkCred.bridge.msg="已有服务器返回数据";renderCredStatus();}players=(o.players||[]).map(function(p){return{name:p.name||p.role_name||"未知角色",dept:p.job||p.dept||"",rank:p.rank||"",duty:!!p.duty,loginMin:p.online_min||p.login_min||0,color:"#22c98d"}});}
+ if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind||"动态",text:e.text||"",ok:e.ok!==false}});kkCmdApplyEvents(botEvents);
+  wlRecords=(st.wl_records||[]).map(function(r){var stMap={passed:"pass",rejected:"rej",history:"hist",manual:"wait",pending:"wait",test:"test",failed:"fail"};
+    return{name:r.name||r.applicant||r.username||"未知申请人",code:r.code||"",role:r.role||"",color:"#22c98d",
+      time:r.at?fmtDay(r.at*1000):"时间未知",note:r.detail||"",st:stMap[r.status]||"unknown"}});
   if(st.bot){var bs=document.getElementById("botState");if(bs)bs.textContent=st.bot.online?"机器人在线":"机器人离线";}
  }
  if(d.config){var c=d.config;var remoteAt=((c.version||c.updated_at||0)*1000)||0;
   if(c.briefing){
    var remoteBrief={tasks:(c.briefing.tasks||[]).map(function(t){return Object.assign(newTask(),t)}),zones:c.briefing.zones||[]};
-   var briefDirtyNow=kkEdit.brief||JSON.stringify(briefTasks)!==briefSaved;
+   var briefDirtyNow=kkEdit.brief||JSON.stringify(task())!==briefSavedTasks[briefIdx];
    if(kkPending.brief&&kkSnap(remoteBrief)===kkPending.brief){delete kkPending.brief;briefDirtyNow=false;}
    if(!briefDirtyNow&&!kkPending.brief){
      if(remoteBrief.tasks.length){briefTasks=remoteBrief.tasks;briefIdx=Math.min(briefIdx,briefTasks.length-1);}
      if(c.briefing.zones&&!zoneEditing&&!pendingMap)zones=c.briefing.zones;
-     briefSaved=JSON.stringify(briefTasks);kkEdit.brief=false;
+     briefSavedTasks=briefTasks.map(function(t){return JSON.stringify(t)});kkEdit.brief=false;if(task()&&!(task().zones||[]).length&&zones.length){task().zones=zones}loadTaskMap();
    }
    if(c.briefing.online_broadcast){var bc=c.briefing.online_broadcast;
      var remoteBc={guildId:bc.guildId||"",channelId:bc.channelId||"",roleIds:(bc.roleIds||[]).map(String),mode:bc.mode==="new"?"new":"refresh",refreshMin:bc.refreshMin||5,newMin:bc.newMin||60,dailyStats:bc.dailyStats!==false};
@@ -3282,17 +3473,22 @@ applyReal:function(d){
   }}
  /* 重渲染不抢正在填写的框：值与光标原样保留；区名编辑中不重建分区格；简报已选巡逻区不重掷 */
  kkPreserveFocus(function(){
-  [initSendSelects,function(){syncTaskUI(true)},renderBriefPreview,function(){if(!zoneEditing)renderZones()},renderTaskList,renderRecs,renderPlayers,renderBc,renderLive,syncWlSelects,renderWlFormat,renderPreview,function(){syncAlertSelects(alertSel.guildId,alertSel.channelId)}].forEach(function(f){try{f()}catch(e){}});
+  [initSendSelects,function(){syncTaskUI(true)},renderBriefPreview,function(){if(!zoneEditing)renderZones()},renderTaskList,renderRecs,renderPlayers,renderBc,renderLive,syncWlSelects,renderWlFormat,renderPreview,renderSendRecords,renderBriefRecords,function(){syncAlertSelects(alertSel.guildId,alertSel.channelId)}].forEach(function(f){try{f()}catch(e){}});
  });
 },
-getPublish:function(){return{briefing:{tasks:briefTasks,zones:zones,online_broadcast:{guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds||[],mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:bcCfg.dailyStats}},
+getPublish:function(){return{briefing:{tasks:publishBriefTasks(),zones:zones,online_broadcast:{guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds||[],mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:bcCfg.dailyStats}},
  whitelist:wlPublishObj(),
  talk:{guildId:talkGuild||talkChannel.guildId,channelId:talkChannel.channelId}}},
-getSend:function(){return{guildId:draft.guildId||sendGuild,channelId:draft.channelId||sendChannel,title:draft.title,body:(draft.segments||[]).map(function(s){return s.text}).filter(Boolean).join("\n\n"),footer:draft.footer,color:draft.color,atAll:draft.atAll,type:draft.type,table:draft.table}},
+getSend:function(){return{guildId:draft.guildId||sendGuild,channelId:draft.channelId||sendChannel,title:draft.title,body:(draft.segments||[]).map(function(s){return s.text}).filter(Boolean).join("\n\n"),footer:draft.footer,color:draft.color,atAll:draft.atAll,type:draft.type,table:draft.table,segments:(draft.segments||[]).map(function(seg){var im=imgOf(seg.imageId);return{text:seg.text||"",pos:seg.pos||"right",image:im?{name:im.name,dataUrl:im.dataUrl||""}:null}})}},
 getBc:function(){return{guildId:bcCfg.guildId,channelId:bcCfg.channelId}},
 isConnected:function(){return kkConnected},
-briefPreviewText:function(){var el=document.querySelector("#briefPreview .embed");return el?el.innerText:""},
-briefTarget:function(){var t=briefTasks[0]||{};return{guildId:t.guildId,channelId:t.channelId,roleId:t.roleId}},
+briefPreviewText:function(){var el=document.querySelector(".brief-prev");return el?el.innerText:""},
+briefTarget:function(){var t=task()||{};return{guildId:t.guildId,channelId:t.channelId,atMode:t.atMode||"none",roleId:t.atMode==="role"?(t.roleId||""):"",name:t.name||"",pool:poolZones().length,zones:zones.length,mapUrl:t.mapUrl||"",mapName:t.mapName||""}},
+addCmdRecord:function(o){return kkCmdAdd({id:o.id,kind:o.kind,at:o.at||Date.now(),target:kkCmdTarget(o.guildId,o.channelId),title:o.title||kkCmdLabels[o.kind]||"指令"})},
+failCmdRecord:function(id,reason){kkCmdFail(id,reason)},
+clearSendDraft:function(){/* 发送下发成功后不保留草稿：清标题/正文/页脚/表格/@全体，保留目标服务器频道与消息类型；校验拦截或下发失败不调用，内容保留 */
+ draft.title="";draft.segments=[{text:"",imageId:null,pos:"right"}];draft.footer="";draft.atAll=false;draft.table=defaultTable();
+ applyDraftToUI();var n=document.getElementById("draftNote");if(n)n.textContent="已发送，草稿已清空 · 发送记录在右侧保留";},
 toast:toast};
 })();
 </script>
