@@ -186,3 +186,8 @@ console.log('verify v0.1.11 zone edit card layout ok');
 for(const k of ['kkParseLegendZones','编码不限字母/数字/组合','可能没认全','手动补']){
   if(!html.includes(k)){console.error('generic zone codes missing',k);process.exit(1)}}
 console.log('verify v0.1.11 generic zone codes ok');
+
+// 防回归 v0.1.12：区名优先中文滤英文乱码，认不准待手动填写不填入
+for(const k of ['kkCleanZoneName','待手动填写','manualName','英文乱码已滤掉不填入','还有区域待手动填写区名']){
+  if(!html.includes(k)){console.error('zone name garble filter missing',k);process.exit(1)}}
+console.log('verify v0.1.12 zone name garble filter ok');
