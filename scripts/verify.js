@@ -118,10 +118,12 @@ console.log('verify v0.1.8 desktop command-only ok');
 // 防回归 v0.1.9：发送记录本地生成落盘、回传更新、失败写原因、刷新不覆盖、重启保留；下发成功清草稿
 for(const k of ['kkCmdRecordsV1','kkCmdAdd','kkCmdApplyEvents','kkCmdFail','addCmdRecord','failCmdRecord','clearSendDraft','已下发，等待服务器发送','服务器已发送']){
   if(!html.includes(k)){console.error('cmd record missing',k);process.exit(1)}}
-for(const k of ["kind: 'send'","kind: 'status'",'clearSendDraft()']){
+for(const k of ["kind: 'send'","kind: 'status'","kind: 'brief'",'clearSendDraft()']){
   if(!adapter.includes(k)){console.error('cmd record hook missing',k);process.exit(1)}}
 if(!html.includes('renderPreview,renderSendRecords,renderBriefRecords')){console.error('records refresh rerender missing');process.exit(1)}
 console.log('verify v0.1.9 cmd records + clear draft ok');
+if(html.includes('#briefPreview .embed')||!html.includes('querySelector(".brief-prev")')){console.error('brief preview selector broken');process.exit(1)}
+console.log('verify brief preview text source ok');
 
 // 防回归 v0.1.9：凭据只填一次共用存储，另一边只显示已连接/未连接，状态以真实返回为准
 for(const k of ['kkCred={token','setCredStatus','renderCredStatus','已在设置中共用同一份凭据','txGoSettings','__kkSaveBridge']){

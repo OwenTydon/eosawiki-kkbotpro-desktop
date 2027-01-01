@@ -2695,8 +2695,9 @@ function renderBriefRecords(){
   $("#briefRecords").innerHTML=list.length?list.slice(0,20).map(kkCmdRow).join(""):'<p class="desc" style="padding:14px 4px">暂无记录</p>';
 }
 $("#briefNow").addEventListener("click",function(){
-  if(!kkConnected){toast("尚未连接服务器，不能发送简报");return}
-  kkMark("briefNow");toast("指令下发中，服务器机器人发送简报…");
+  if(!kkConnected){toast("立即发送失败：尚未连接服务器，未下发任何指令");return}
+  if(!poolZones().length){toast("立即发送被拦截：巡逻池 0 区，先上传识别规划图并确认生效，再发简报");return}
+  kkMark("briefNow");/* 成功/失败提示由适配层下发结果决定，这里不预先报成功，保存提示与立即发送提示分离 */
 });
 function setFlip(id,val){var el=$(id);if(!el)return;var b=el.querySelector("b");
   if(b.textContent!==val){b.textContent=val;el.classList.remove("tick");void el.offsetWidth;el.classList.add("tick")}}
@@ -3466,8 +3467,8 @@ getPublish:function(){return{briefing:{tasks:briefTasks,zones:zones,online_broad
 getSend:function(){return{guildId:draft.guildId||sendGuild,channelId:draft.channelId||sendChannel,title:draft.title,body:(draft.segments||[]).map(function(s){return s.text}).filter(Boolean).join("\n\n"),footer:draft.footer,color:draft.color,atAll:draft.atAll,type:draft.type,table:draft.table}},
 getBc:function(){return{guildId:bcCfg.guildId,channelId:bcCfg.channelId}},
 isConnected:function(){return kkConnected},
-briefPreviewText:function(){var el=document.querySelector("#briefPreview .embed");return el?el.innerText:""},
-briefTarget:function(){var t=briefTasks[0]||{};return{guildId:t.guildId,channelId:t.channelId,roleId:t.roleId}},
+briefPreviewText:function(){var el=document.querySelector(".brief-prev");return el?el.innerText:""},
+briefTarget:function(){var t=task()||{};return{guildId:t.guildId,channelId:t.channelId,roleId:t.roleId||"",name:t.name||"",pool:poolZones().length,zones:zones.length}},
 addCmdRecord:function(o){return kkCmdAdd({id:o.id,kind:o.kind,at:o.at||Date.now(),target:kkCmdTarget(o.guildId,o.channelId),title:o.title||kkCmdLabels[o.kind]||"指令"})},
 failCmdRecord:function(id,reason){kkCmdFail(id,reason)},
 clearSendDraft:function(){/* 发送下发成功后不保留草稿：清标题/正文/页脚/表格/@全体，保留目标服务器频道与消息类型；校验拦截或下发失败不调用，内容保留 */
