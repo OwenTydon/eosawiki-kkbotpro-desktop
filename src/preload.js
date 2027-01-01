@@ -11,5 +11,12 @@ contextBridge.exposeInMainWorld('kkDesktop', {
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   version: () => ipcRenderer.invoke('app:version'),
-  onUpdateStatus: cb => ipcRenderer.on('update:status', (_e, data) => cb(data))
+  onUpdateStatus: cb => ipcRenderer.on('update:status', (_e, data) => cb(data)),
+  kookStatus: () => ipcRenderer.invoke('kook:status'),
+  kookSetToken: t => ipcRenderer.invoke('kook:setToken', t),
+  kookDirectory: () => ipcRenderer.invoke('kook:directory'),
+  kookTalk: ch => ipcRenderer.invoke('kook:talk', ch),
+  kookPublishConfig: (cfg, ch, msgId) => ipcRenderer.invoke('kook:publishConfig', cfg, ch, msgId),
+  kookSend: (ch, type, content) => ipcRenderer.invoke('kook:send', ch, type, content),
+  onKookEvent: cb => ipcRenderer.on('kook:event', (_e, data) => cb(data))
 });

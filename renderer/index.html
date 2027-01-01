@@ -467,7 +467,9 @@ button:active{transform:scale(.955)}
 .spot::before{border-radius:inherit}
 .card{position:relative}
 .card.dd-open-card{z-index:50}
-select.dd-native{position:absolute;width:1px;height:1px;min-height:0;opacity:0;pointer-events:none}
+select.dd-native{display:none!important}
+:root{color-scheme:dark}
+select.inp option{background:#10161d;color:#e8f2ec}
 .dd-wrap{position:relative;z-index:1}
 .dd-wrap.open{z-index:60}
 .dd-btn{width:100%;min-height:50px;display:flex;align-items:center;gap:11px;text-align:left;padding:8px 9px 8px 10px;border-radius:14px;background:linear-gradient(180deg,var(--panel3),var(--panel2));border:1px solid var(--line2);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 16px rgba(0,0,0,.16);transition:transform .3s var(--spring),border-color .25s,box-shadow .3s,background-color .3s}
@@ -751,10 +753,10 @@ body.light .num-btn:hover{color:var(--green2)}
 @media(prefers-reduced-motion:reduce){.flip-card.ones.flipping .flip-digit{animation:none}}
 /* 刷新刻度：一秒一格逐格点亮，当前格长高发白；一轮完成时整排波浪扫过 */
 .ticks{display:flex;gap:3px;margin-top:7px;height:15px;align-items:center}
-.tick{flex:1;min-width:0;height:9px;border-radius:3px;background:rgba(255,255,255,.13);transition:background .35s,height .35s var(--spring),box-shadow .35s}
-.tick.lit{background:linear-gradient(180deg,var(--mint),var(--green2))}
-.tick.now{height:15px;background:#eafff5;box-shadow:0 0 10px rgba(127,231,196,.85)}
-.live-row.done .tick{animation:tickWave .55s var(--spring) both;animation-delay:calc(var(--t)*20ms)}
+.ticks .tick{flex:1;min-width:0;height:9px;border-radius:3px;background:rgba(255,255,255,.13);transition:background .35s,height .35s var(--spring),box-shadow .35s}
+.ticks .tick.lit{background:linear-gradient(180deg,var(--mint),var(--green2))}
+.ticks .tick.now{height:15px;background:#eafff5;box-shadow:0 0 10px rgba(127,231,196,.85)}
+.live-row.done .ticks .tick{animation:tickWave .55s var(--spring) both;animation-delay:calc(var(--t)*20ms)}
 @keyframes tickWave{0%{transform:scaleY(1)}40%{transform:scaleY(1.8);background:#eafff5}100%{transform:scaleY(1)}}
 /* 对接轨道：虚线流动 + 小数据包漂移 + 亮信标位置即本轮进度，到达时端点果冻挤压 */
 .track{display:block;position:relative;height:20px;margin-top:4px}
@@ -828,7 +830,7 @@ body.light .num-btn:hover{color:var(--green2)}
   <header class="titlebar">
     <div class="logo">K</div>
     <div class="tb-title">KOOK 面板 · 桌面版</div>
-    <span class="tb-ver" id="verTag">v0.1.0</span>
+    <span class="tb-ver" id="verTag">—</span>
     <div class="tb-sp"></div>
     <button class="upd-btn" id="checkBtn" aria-label="检查更新">
       <svg id="checkIc" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
@@ -849,20 +851,20 @@ body.light .num-btn:hover{color:var(--green2)}
     <!-- 侧栏 -->
     <nav class="side" aria-label="主导航">
       <div class="side-cap">FER DOJ 控制台</div>
-      <button class="nav on" data-page="home"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>主页<span class="badge hot" id="navUpd">有新版</span></button>
-      <button class="nav" data-page="send"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>发送中心<span class="badge">3 模板</span></button>
+      <button class="nav on" data-page="home"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>主页<span class="badge hot" id="navUpd" style="display:none">有新版</span></button>
+      <button class="nav" data-page="send"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>发送中心<span class="badge" id="navTpl">0 模板</span></button>
       <button class="nav" data-page="brief"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>每日简报<span class="badge" id="navBrief">--:--</span></button>
-      <button class="nav" data-page="white"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>白名单审核<span class="badge hot" id="navWhite">3 待人工</span></button>
+      <button class="nav" data-page="white"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>白名单审核<span class="badge hot" id="navWhite">0 待人工</span></button>
       <button class="nav" data-page="online"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16.5 5a3.5 3.5 0 0 1 0 6.6M18.6 15.3c1.6.7 2.6 2.2 2.9 4.7"/></svg>在线玩家<span class="badge" id="navOnline">0 人</span></button>
       <div class="side-foot">
-        <div class="upd-card" id="sideUpd">
-          <b>发现新版本 v0.2.0</b>
-          <p>白名单秒级处理、简报大图嵌入等 4 项更新，点开看更新内容。</p>
+        <div class="upd-card" id="sideUpd" style="display:none">
+          <b>发现新版本</b>
+          <p>点开看更新内容。</p>
           <button class="btn btn-p btn-sm btn-block" data-open-upd>查看更新</button>
         </div>
         <div class="bot-card">
-          <div class="bot-row"><span class="pulse"></span>机器人在线</div>
-          <p class="bot-sub">FER DOJ EMERGENCY<br>心跳 <span id="heartbeat">刚刚</span> · 延迟 42ms<br><span id="dirStatus">名单已同步 · 2 个服务器</span></p><button class="btn btn-g btn-sm btn-block" id="dirRefresh" style="margin-top:9px">刷新名单</button>
+          <div class="bot-row"><span class="pulse" style="background:var(--faint);box-shadow:none"></span><span id="botState">机器人状态未知</span></div>
+          <p class="bot-sub">尚未连接服务器<br>心跳 <span id="heartbeat">—</span><br><span id="dirStatus">暂无服务器名单 · 未连接</span></p><button class="btn btn-g btn-sm btn-block" id="dirRefresh" style="margin-top:9px">刷新名单</button>
         </div>
       </div>
     </nav>
@@ -874,18 +876,18 @@ body.light .num-btn:hover{color:var(--green2)}
           <canvas id="dots" aria-hidden="true"></canvas>
           <div class="hero-in">
             <div>
-              <h2>晚上好，主人。<br>服务器一切<em>正常运行</em>。</h2>
+              <h2>晚上好，主人。<br>尚未连接<em>服务器</em>。</h2>
               <p>桌面版把发送、简报、白名单、在线监控收进一个窗口，机器人状态、待处理事项和版本更新都在这一页看清。</p>
               <div style="display:flex;gap:9px;margin-top:16px;flex-wrap:wrap">
                 <button class="btn btn-p" data-goto="send">去发一条公告</button>
-                <button class="btn btn-g" data-open-upd style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.25)">查看 v0.2.0 更新</button>
+                <button class="btn btn-g" data-open-upd style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.25)">检查更新</button>
               </div>
             </div>
             <div class="hero-stats">
-              <div class="hstat"><b><span data-count="8">0</span></b><span>当前在线玩家</span><div class="up">▲ 较昨日 +4</div></div>
-              <div class="hstat"><b><span data-count="3">0</span></b><span>待人工审核</span><div class="up" style="color:var(--amber)">需要你看一眼</div></div>
-              <div class="hstat"><b><span data-count="28">0</span></b><span>今日已发消息</span><div class="up">全部送达</div></div>
-              <div class="hstat"><b><span data-count="99">0</span>%</b><span>机器人在线率</span><div class="up">近 7 天</div></div>
+              <div class="hstat"><b>—</b><span>当前在线玩家</span><div class="up">暂无数据</div></div>
+              <div class="hstat"><b>0</b><span>待人工审核</span><div class="up">暂无待处理</div></div>
+              <div class="hstat"><b>0</b><span>今日已发消息</span><div class="up">暂无记录</div></div>
+              <div class="hstat"><b>—</b><span>机器人在线率</span><div class="up">暂无数据</div></div>
             </div>
           </div>
           <!-- 实时链路：左=面板刷新进度/频率，右=与服务器对接进度/频率 -->
@@ -911,7 +913,7 @@ body.light .num-btn:hover{color:var(--green2)}
               <div class="live-head">
                 <span class="lh-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg></span>
                 <b>与服务器对接</b>
-                <span class="lh-status"><b id="liveSyncTag">双向已对齐</b></span>
+                <span class="lh-status"><b id="liveSyncTag">尚未对接</b></span>
               </div>
               <button class="live-row lane-down" id="liveDownRow" data-goto="online" title="打开在线玩家 · 设置同步">
                 <span class="lr-line"><b>设置下发 → 服务器</b><span class="lr-freq" id="liveDownFreq">机器人每 60 秒拉取</span><span class="lr-cd" id="liveDownCd">还剩 <b>—</b> 秒</span></span>
@@ -937,20 +939,15 @@ body.light .num-btn:hover{color:var(--green2)}
         <div class="grid cols-2">
           <div class="card rise" style="--i:5">
             <h3>最近动态</h3><p class="desc">机器人刚刚处理过的事情，新发生的会顶到最上面。</p>
-            <div class="tl" id="homeTl" style="margin-top:8px">
-              <div class="tl-item"><span class="tl-dot" style="background:var(--amber)"></span><div><b>3 条白名单申请待人工</b><p>授权审核组尚未回应，点开白名单页可直接处理。</p></div><span class="tl-time">2 分钟前</span></div>
-              <div class="tl-item"><span class="tl-dot" style="background:var(--green)"></span><div><b>公告已发送到 #公告</b><p>圣安地列斯州公路巡警 - SAHP，嵌入大图正常显示。</p></div><span class="tl-time">18 分钟前</span></div>
-              <div class="tl-item"><span class="tl-dot" style="background:var(--blue)"></span><div><b>每日简报已排期</b><p>下一次发送在今晚，天气与值班警长已自动填好。</p></div><span class="tl-time">1 小时前</span></div>
-              <div class="tl-item"><span class="tl-dot" style="background:var(--violet)"></span><div><b>在线监控恢复实时</b><p>名单每 30 秒静默同步，角色与职业信息合并正常。</p></div><span class="tl-time">3 小时前</span></div>
-            </div>
+            <div class="tl" id="homeTl" style="margin-top:8px"><p class="desc" style="padding:14px 4px">暂无动态，连接服务器后这里显示真实记录。</p></div>
           </div>
           <div style="display:flex;flex-direction:column;gap:14px">
             <div class="card rise" style="--i:6">
-              <h3>版本与更新</h3><p class="desc">当前 <b id="curVer">v0.1.0</b> · 桌面版预览构建</p>
+              <h3>版本与更新</h3><p class="desc">当前 <b id="curVer">—</b> · 桌面版</p>
               <div style="margin-top:8px">
-                <div class="kv"><span>最新版本</span><b>v0.2.0 <span class="tag tag-a">可更新</span></b></div>
+                <div class="kv"><span>最新版本</span><b id="latestVer">尚未检查</b></div>
                 <div class="kv"><span>更新渠道</span><b>GitHub Releases</b></div>
-                <div class="kv"><span>上次检查</span><b id="lastCheck">今天启动时自动检查</b></div>
+                <div class="kv"><span>上次检查</span><b id="lastCheck">尚未检查</b></div>
               </div>
               <div style="display:flex;gap:9px;margin-top:13px">
                 <button class="btn btn-p" style="flex:1" data-check>检查更新</button>
@@ -966,7 +963,7 @@ body.light .num-btn:hover{color:var(--green2)}
             </div>
           </div>
         </div>
-        <p style="font-size:11.5px;color:var(--faint);margin-top:16px">本页动效：点阵漂移（鼠标靠近会避让）· 数字滚动计数 · 卡片级联显现 · 刷新刻度逐格点亮 · 对接信标往返。页面内为预览数据。</p>
+        <p style="font-size:11.5px;color:var(--faint);margin-top:16px">本页动效：点阵漂移（鼠标靠近会避让）· 数字滚动计数 · 卡片级联显现 · 刷新刻度逐格点亮 · 对接信标往返。未连接服务器时只显示空状态，不显示演示数据。</p>
       </section>
 
       <!-- ============ 发送中心（正式版功能） ============ -->
@@ -987,7 +984,7 @@ body.light .num-btn:hover{color:var(--green2)}
             <div class="seg" id="typeSeg" role="group" aria-label="消息类型">
               <button data-type="card" class="on">卡片消息</button><button data-type="text">KMarkdown 文本</button><button data-type="table">三列表格</button>
             </div>
-            <label class="fl" for="tplSel">模板（预置 + 我的）</label>
+            <label class="fl" for="tplSel">模板（我的）</label>
             <select class="inp" id="tplSel" data-caption="选择模板套用"><option>加载中</option></select>
             <label class="fl" for="msgTitle">标题</label>
             <input class="inp" id="msgTitle" placeholder="消息标题（卡片与表格显示在最上方）">
@@ -1006,7 +1003,7 @@ body.light .num-btn:hover{color:var(--green2)}
             </div>
             <div class="row2" style="align-items:start">
               <div><label class="fl">侧边框颜色</label><div class="swatches" id="swatches"></div></div>
-              <div><label class="fl" for="msgFooter">页脚文字</label><input class="inp" id="msgFooter" value="运营组"></div>
+              <div><label class="fl" for="msgFooter">页脚文字</label><input class="inp" id="msgFooter" placeholder="页脚文字，可留空"></div>
             </div>
             <div class="sw-row"><div><b>页脚横线</b><p>页脚上方显示一条分隔线。</p></div><button class="switch on" id="footerLineSw" aria-label="页脚横线"></button></div>
             <div class="sw-row"><div><b>提醒 @全体成员</b><p>作为发送参数随消息下发，不是正文文本。</p></div><button class="switch" id="atAllSw" aria-label="提醒全体成员"></button></div>
@@ -1023,7 +1020,7 @@ body.light .num-btn:hover{color:var(--green2)}
             </div>
             <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:9px">
               <button class="mini-btn danger" id="tplDelete">删除当前模板</button>
-              <button class="mini-btn" id="tplRestore">恢复已删预置模板</button>
+              
               <button class="mini-btn" id="jsonBtn">生成卡片 JSON</button>
               <button class="mini-btn" id="dirRefresh3">刷新服务器名单</button>
             </div>
@@ -1035,7 +1032,7 @@ body.light .num-btn:hover{color:var(--green2)}
           <div class="rise" style="--i:1">
             <div class="sticky-pv">
               <div class="kook">
-                <div class="kook-head"><span class="kook-ava">⚖</span><b>FER DOJ EMERGENCY</b><span class="bot-tag">机器人</span><time id="kookTime">今天</time></div>
+                <div class="kook-head"><span class="kook-ava">⚖</span><b>机器人</b><span class="bot-tag">机器人</span><time id="kookTime">今天</time></div>
                 <div id="pvWrap"></div>
               </div>
               <p class="note" id="pvMeta"></p>
@@ -1046,7 +1043,7 @@ body.light .num-btn:hover{color:var(--green2)}
             </div>
           </div>
         </div>
-        <p style="font-size:11.5px;color:var(--faint);margin-top:16px">预览数据：发送、上传与名单刷新在桌面版里直连服务器机器人，这里先演示完整流程与逻辑。</p>
+        <p style="font-size:11.5px;color:var(--faint);margin-top:16px">未连接服务器时只显示空状态，不显示演示数据。</p>
       </section>
 
       <!-- ============ 每日简报（正式版功能） ============ -->
@@ -1065,8 +1062,8 @@ body.light .num-btn:hover{color:var(--green2)}
               <svg class="ring" width="92" height="92" viewBox="0 0 92 92"><circle class="bgc" cx="46" cy="46" r="39"/><circle class="fgc" id="ringFg" cx="46" cy="46" r="39" stroke-dasharray="245" stroke-dashoffset="60"/></svg>
               <div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b id="ringPct" style="font-size:17px">--%</b><div style="font-size:10px;color:var(--faint)">今日进度</div></div></div>
             </div>
-            <div style="flex:1;min-width:230px">
-              <p class="note" style="margin:0">每个时间每天只有一次机会，已过的时间不补发，只能等明天同一时间。后台按最新保存的配置运行。</p>
+            <div style="flex:1 1 230px;min-width:0;max-width:100%">
+              <p class="note" style="margin:0;overflow-wrap:anywhere;word-break:break-word">每个时间每天只有一次机会，已过的时间不补发，只能等明天同一时间。后台按最新保存的配置运行。</p>
               <div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap">
                 <button class="btn btn-p" id="briefNow">立即发送当前任务</button>
                 <button class="btn btn-g" id="briefSaveTop">保存全部任务</button>
@@ -1090,18 +1087,18 @@ body.light .num-btn:hover{color:var(--green2)}
               <h3>任务设置</h3><p class="desc">保存全部任务后立即生效，只认最新保存的时间。</p>
               <label class="fl" for="taskName">任务名</label><input class="inp" id="taskName">
               <label class="fl">发送时间</label>
-              <button class="dd-btn" id="taskTimeBtn" type="button"><span class="dd-ic" style="--tone:#4da3ff">◷</span><span class="dd-main"><span class="dd-val" id="taskTimeVal">08:00:00</span><span class="dd-sub">点开滚轮点选时 · 分 · 秒</span></span><span class="dd-chev"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
+              <button class="dd-btn" id="taskTimeBtn" type="button"><span class="dd-ic" style="--tone:#4da3ff">◷</span><span class="dd-main"><span class="dd-val" id="taskTimeVal">未设置</span><span class="dd-sub">点开滚轮点选时 · 分 · 秒</span></span><span class="dd-chev"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
               <div class="row2">
                 <div><label class="fl" for="taskGuild">目标服务器</label><select class="inp" id="taskGuild" data-caption="选择目标服务器"><option>加载中</option></select></div>
                 <div><label class="fl" for="taskChannel">目标子频道</label><select class="inp" id="taskChannel" data-caption="选择目标子频道" data-align="right"><option>加载中</option></select></div>
               </div>
               <div class="row2">
-                <div><label class="fl" for="taskPlace">简报地点</label><input class="inp" id="taskPlace" placeholder="如：洛圣都警察局，不填不显示"></div>
-                <div><label class="fl" for="taskPostal">邮编号码</label><input class="inp" id="taskPostal" placeholder="如：717，不填不显示" inputmode="numeric"></div>
+                <div><label class="fl" for="taskPlace">简报地点</label><input class="inp" id="taskPlace" placeholder="不填不显示"></div>
+                <div><label class="fl" for="taskPostal">邮编号码</label><input class="inp" id="taskPostal" placeholder="不填不显示" inputmode="numeric"></div>
               </div>
               <div class="row2">
-                <div><label class="fl" for="taskDivision">分局编号</label><input class="inp" id="taskDivision" placeholder="如：01，不填不显示"></div>
-                <div><label class="fl" for="taskSheriff">值班警长</label><input class="inp" id="taskSheriff" placeholder="如：Kevin Jones，不填不显示"></div>
+                <div><label class="fl" for="taskDivision">分局编号</label><input class="inp" id="taskDivision" placeholder="不填不显示"></div>
+                <div><label class="fl" for="taskSheriff">值班警长</label><input class="inp" id="taskSheriff" placeholder="不填不显示"></div>
               </div>
               <label class="fl">@ 方式</label>
               <div class="seg" id="atModeSeg"><button data-at="none">不 @</button><button data-at="all">@全体成员</button><button data-at="role">@某个身份组</button></div>
@@ -1119,7 +1116,7 @@ body.light .num-btn:hover{color:var(--green2)}
               <h3>巡逻范围</h3><p class="desc">规划图原图平时不显示，只显示按钮，点开才看上传的原图。上传识别、分区与辖区选择都在这里；分区大字是代码、小字是具体巡逻区名，确认后才生效。</p>
               <div id="mapStatus" style="margin-top:11px"></div>
               <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:11px">
-                <button class="map-view-btn" id="mapViewBtn" type="button">点击查看规划图</button>
+                <button class="map-view-btn is-empty" id="mapViewBtn" type="button">没有规划图</button>
                 <label class="btn btn-g btn-sm" style="cursor:pointer">上传新规划图<input type="file" id="mapUpload" accept="image/*" hidden></label>
                 <button class="mini-btn" id="mapReRecog">重新识别区名</button>
                 <button class="mini-btn" id="zoneEditBtn">编辑区名</button>
@@ -1153,7 +1150,7 @@ body.light .num-btn:hover{color:var(--green2)}
                 <div id="briefPvMap" style="margin-top:13px"></div>
                 <p style="font-size:11px;color:#8fa6bd;margin-top:12px;letter-spacing:.14em;font-style:italic">TO HONOR AND TO SERVE</p>
               </div>
-              <p class="note">标题 → 简报文字 → 规划图 → 斜体页脚。规划图原图平时不显示、只显示按钮，点开才看上传的原图；发送时仍以图片形式发出，发送后不自动添加回应表情。天气与巡逻区每次发送时随机，预览为当前抽取的一版。</p>
+              <p class="note">标题 → 简报文字 → 规划图 → 斜体页脚。规划图原图平时不显示、只显示按钮，点开才看上传的原图；发送时仍以图片形式发出，发送后不自动添加回应表情。天气与巡逻区在发送时生成，未生成时预览为空。</p>
               <div class="card" style="margin-top:14px">
                 <h3>简报发送记录</h3><p class="desc">立即发送与定时发送都记在这里。</p>
                 <div id="briefRecords" style="margin-top:6px"></div>
@@ -1161,7 +1158,7 @@ body.light .num-btn:hover{color:var(--green2)}
             </div></div>
           </div>
         </div>
-        <p style="font-size:11.5px;color:var(--faint);margin-top:16px">预览数据：规划图识别在桌面版由机器人读图，这里演示上传 → 识别 → 待确认 → 生效的完整流程。</p>
+        <p style="font-size:11.5px;color:var(--faint);margin-top:16px">未连接服务器时只显示空状态，不显示演示数据。</p>
       </section>
 
       <!-- ============ 白名单审核（正式版功能） ============ -->
@@ -1172,10 +1169,10 @@ body.light .num-btn:hover{color:var(--green2)}
           <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
             <div class="radar" aria-hidden="true"><i style="left:66%;top:30%"></i><i style="left:30%;top:64%;animation-delay:1.2s"></i></div>
             <div style="flex:1;min-width:250px">
-              <h3>实时审核在线 <span class="tag tag-g">秒级处理</span></h3>
-              <p class="desc" id="scanTxt">服务器机器人事件监听在线，授权组打 ✅ 通过、❌ 拒绝，处理完立刻落到下方记录。</p>
+              <h3>实时审核 <span class="tag">未连接</span></h3>
+              <p class="desc" id="scanTxt">尚未连接服务器，暂无审核记录。</p>
               <div class="scanbar" style="margin-top:12px"><i id="scanBar" style="width:100%"></i></div>
-              <p style="font-size:12px;color:var(--faint);margin-top:7px">下一次扫描 <b id="scanCd" style="color:var(--ink)">15</b> 秒后 · 上次扫描 <span id="scanLast">刚刚</span> · <span id="scanSummary">读取 50 条 · 有效申请 6 条 · 新增 0 · 更新 0</span></p>
+              <p style="font-size:12px;color:var(--faint);margin-top:7px">下一次扫描 <b id="scanCd" style="color:var(--ink)">15</b> 秒后 · 上次扫描 <span id="scanLast">—</span> · <span id="scanSummary">暂无数据</span></p>
             </div>
             <div style="display:flex;flex-direction:column;gap:9px">
               <button class="btn btn-p" id="scanNow">立即扫描新申请</button>
@@ -1205,7 +1202,7 @@ body.light .num-btn:hover{color:var(--green2)}
           <div class="card rise" style="--i:2">
             <h3>今日审核小结</h3>
             <div style="margin-top:10px" id="wlSummaryBars"></div>
-            <p class="desc" style="margin-top:8px">平均处理时长 4 秒（从授权组打表情到上组完成）。</p>
+            <p class="desc" style="margin-top:8px">暂无处理记录。</p>
           </div>
           </div>
           <div style="display:flex;flex-direction:column;gap:14px">
@@ -1227,7 +1224,7 @@ body.light .num-btn:hover{color:var(--green2)}
               <select class="inp" id="fallbackRole" data-caption="选择降级身份组"><option>加载中</option></select>
               <p class="note">身份组按关键词匹配：只比字母、数字、汉字，忽略符号、空格、大小写与繁简差异，「市 民」「丨市民」「| 市民」视为同组。</p>
               <label class="fl">txAdmin 对接</label>
-              <button class="dd-btn" id="txBtn" type="button"><span class="dd-ic" style="--tone:#9d8cff">tx</span><span class="dd-main"><span class="dd-val" id="txVal">已配置</span><span class="dd-sub">点开修改或测试登录 · 先测通才能保存</span></span><span class="dd-chev"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
+              <button class="dd-btn" id="txBtn" type="button"><span class="dd-ic" style="--tone:#9d8cff">tx</span><span class="dd-main"><span class="dd-val" id="txVal">待配置</span><span class="dd-sub">点开修改或测试登录 · 先测通才能保存</span></span><span class="dd-chev"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
               <button class="btn btn-p btn-block" id="wlSave" style="margin-top:15px;padding:12px">保存白名单配置</button>
             </div>
             <div class="card rise" style="--i:4">
@@ -1239,13 +1236,13 @@ body.light .num-btn:hover{color:var(--green2)}
               <label class="fl" for="labelRole">申请身份组标签</label><input class="inp" id="labelRole" value="申请身份组">
               <div class="okbox" style="margin-top:13px"><b id="wlScope" style="color:var(--green)">当前审核：识别码 + 身份组，两个都审</b>
                 <div id="wlFormatPv" style="margin-top:8px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.8;color:var(--ink)"></div>
-                <div style="margin-top:9px"><button class="mini-btn" id="wlSampleRoll">换一组随机示例</button></div>
+                
               </div>
               <p class="note">没填的行不显示、审核时也不看：没有识别码只上组、不过白；没有身份组只过白、不上组；至少留一个。申请人留空按发申请消息的人认。原标签与别名「姓名」「申请身份」仍兼容，冒号中英文都行；留空的字段连原标签也不认。识别码是未过白时 txAdmin 显示的 5 位字母或数字组合。</p>
             </div>
           </div>
         </div>
-        <p style="font-size:11.5px;color:var(--faint);margin-top:16px">预览数据：真扫描、真上组与 txAdmin 过白在桌面版直连服务器机器人执行。</p>
+        <p style="font-size:11.5px;color:var(--faint);margin-top:16px">未连接服务器时只显示空状态，不显示演示数据。</p>
       </section>
 
       <!-- ============ 在线玩家（正式版功能） ============ -->
@@ -1253,7 +1250,7 @@ body.light .num-btn:hover{color:var(--green2)}
         <div class="p-head"><div><h1>在线玩家</h1><p>私密频道外推名单、状态卡播报、/now 授权、当日统计、桥接密钥与双向同步，逻辑与正式版一致。</p></div>
           <div class="fx-tag"><span>声浪均衡器</span><span>时长每秒走字</span><span>停更告警</span></div></div>
         <div class="grid cols-4" style="margin-bottom:14px">
-          <div class="card rise" style="--i:0"><p class="desc">当前在线</p><div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px"><b style="font-size:34px" id="onlineNum">0</b><div class="eq" aria-hidden="true"><i style="animation-delay:0s"></i><i style="animation-delay:.15s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.45s"></i><i style="animation-delay:.6s"></i><i style="animation-delay:.75s"></i></div></div><p class="desc">服务器健康 <span class="tag tag-g">ONLINE</span></p></div>
+          <div class="card rise" style="--i:0"><p class="desc">当前在线</p><div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px"><b style="font-size:34px" id="onlineNum">0</b><div class="eq" aria-hidden="true"><i style="animation-delay:0s"></i><i style="animation-delay:.15s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.45s"></i><i style="animation-delay:.6s"></i><i style="animation-delay:.75s"></i></div></div><p class="desc">服务器健康 <span class="tag">未知</span></p></div>
           <div class="card rise" style="--i:1"><p class="desc">值班警员</p><b style="font-size:34px;display:block;margin:6px 0" id="dutyNum">0</b><p class="desc" id="dutyDesc">—</p></div>
           <div class="card rise" style="--i:2"><p class="desc">数据来源</p><b style="font-size:19px;display:block;margin:11px 0 7px">私密频道外推</b><p class="desc" id="snapAge">数据年龄 —</p></div>
           <div class="card rise" style="--i:3"><p class="desc">下一次静默同步</p><b style="font-size:34px;display:block;margin:6px 0"><span id="onlineCd">30</span><small style="font-size:15px;color:var(--sub)"> 秒</small></b><div class="scanbar"><i id="onlineBar" style="width:100%"></i></div></div>
@@ -1262,7 +1259,7 @@ body.light .num-btn:hover{color:var(--green2)}
         <div class="grid cols-2">
           <div style="display:flex;flex-direction:column;gap:14px">
             <div class="card rise" style="--i:4">
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">在线名单</h3><span class="tag tag-g" id="snapTag">实时</span>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">在线名单</h3><span class="tag" id="snapTag">暂无数据</span>
                 <button class="btn btn-g btn-sm" id="onlineNow" style="margin-left:auto">立即刷新</button></div>
               <p class="note">服务器每 60 秒把名单外推到 Talk 私密同步频道，本页每 30 秒静默同步；每人两行，时长每秒走字，未选角显示「未选角」。</p>
               <div class="chips" id="jobChips" style="margin:12px 0 4px">
@@ -1282,7 +1279,7 @@ body.light .num-btn:hover{color:var(--green2)}
             <div class="card rise" style="--i:6">
               <h3>状态卡预览</h3><p class="desc">与频道里发出的样子一致，无右侧 logo。</p>
               <div class="kook" style="margin-top:12px">
-                <div class="kook-head"><span class="kook-ava">⚖</span><b>在线监测</b><span class="bot-tag">机器人</span><time id="cardTime">刚刚</time></div>
+                <div class="kook-head"><span class="kook-ava">⚖</span><b>在线监测</b><span class="bot-tag">机器人</span><time id="cardTime">—</time></div>
                 <div class="embed" style="border-left-color:var(--blue)"><h4 id="cardTitle">当前在线 0 人</h4><div class="body" id="cardBody" style="max-width:100%;min-height:0"></div>
                 <div class="embed-foot">指令 /now 可随时查看 · FER DOJ</div></div>
               </div>
@@ -1360,7 +1357,7 @@ body.light .num-btn:hover{color:var(--green2)}
             </div>
           </div>
         </div>
-        <p style="font-size:11.5px;color:var(--faint);margin-top:16px">预览数据：名单、播报与同步在桌面版直连服务器机器人，这里演示完整逻辑。</p>
+        <p style="font-size:11.5px;color:var(--faint);margin-top:16px">未连接服务器时只显示空状态，不显示演示数据。</p>
       </section>
     </main>
   </div>
@@ -1370,14 +1367,9 @@ body.light .num-btn:hover{color:var(--green2)}
 <div class="mask" id="updMask" role="dialog" aria-modal="true" aria-labelledby="updTitle">
   <div class="modal">
     <div class="m-ic"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg></div>
-    <h2 id="updTitle">发现新版本 v0.2.0</h2>
-    <p class="ver-line">当前 v0.1.0 → <b style="color:var(--amber)">v0.2.0</b> · 安装包约 38 MB · 更新后自动重启</p>
-    <ul class="cl">
-      <li><span class="n">1</span><span><b>白名单秒级处理</b>——15 秒扫描、秒处理、记录秒落页，旧申请不再重复处理。</span></li>
-      <li><span class="n">2</span><span><b>嵌入大图预览</b>——发送页右侧与 KOOK 实际效果一比一，徽章大图不再缩水。</span></li>
-      <li><span class="n">3</span><span><b>每日简报重做</b>——翻牌倒计时、排期、记录一屏看全。</span></li>
-      <li><span class="n">4</span><span><b>内置检查更新</b>——启动自动查、有新版弹窗、后台静默下载可选。</span></li>
-    </ul>
+    <h2 id="updTitle">检查更新</h2>
+    <p class="ver-line" id="updVerLine">尚未检查到新版本。</p>
+    <ul class="cl" id="updNotes"></ul>
     <div id="dlWrap" style="display:none">
       <div class="dlbar"><i id="dlBar"></i></div>
       <p style="font-size:12.5px;color:var(--sub)" id="dlTxt">正在下载… 0%</p>
@@ -1393,7 +1385,7 @@ body.light .num-btn:hover{color:var(--green2)}
 <div class="reopen" id="reopen"><div class="card">
   <div class="logo" style="margin:0 auto 14px;width:52px;height:52px;font-size:27px;border-radius:15px">K</div>
   <h3 style="font-size:18px">KOOK 面板桌面版</h3>
-  <p class="desc" style="margin:7px 0 16px">窗口已关闭（预览演示），点下面重新打开。</p>
+  <p class="desc" style="margin:7px 0 16px">窗口已关闭，点下面重新打开。</p>
   <button class="btn btn-p" id="reopenBtn">重新打开应用</button>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -1408,7 +1400,7 @@ var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelect
    服务器改成 5 拉 1 回就显示 5/1，不写死在文案里 */
 var linkRates={scan:15,online:30,pull:60,push:20};
 /* 对接两轮的剩余秒数（与 linkRates 同步缩放，改频率时保持本轮进度比例） */
-var linkDownLeft=42.4,linkUpLeft=12.6;
+var linkDownLeft=60,linkUpLeft=20;
 var toastT=null;
 function toast(msg,ms){var t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("on")},ms||3200)}
 /* 复制兜底：预览框里剪贴板接口常被拦，先同步用传统复制法，再试接口，都不行就交给 onFail 选中原文手动复制 */
@@ -1517,6 +1509,7 @@ function enhanceSelect(sel){
   sync();
 }
 $$("select.inp").forEach(enhanceSelect);
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;if(n.matches&&n.matches("select.inp"))enhanceSelect(n);if(n.querySelectorAll)n.querySelectorAll("select.inp").forEach(enhanceSelect)})})}).observe(document.body,{childList:true,subtree:true});
 
 /* 自研数字步进器：隐藏原生上下箭头，换成减 / 值+单位 / 加；点按、长按连加、Shift 点按 ±10 */
 function enhanceNumber(inp){
@@ -1623,58 +1616,24 @@ $$("[data-sw]").forEach(function(sw){sw.addEventListener("click",function(){sw.c
 /* 深浅色 */
 $("#themeBtn").addEventListener("click",function(){document.body.classList.toggle("light");toast(document.body.classList.contains("light")?"已切换浅色":"已切换深色")});
 
-/* 窗口按钮（预览演示） */
-$("#winMin").addEventListener("click",function(){var w=$("#win");w.classList.add("mini");toast("已最小化（预览演示），1.2 秒后恢复");setTimeout(function(){w.classList.remove("mini")},1200)});
+/* 窗口按钮 */
+$("#winMin").addEventListener("click",function(){var w=$("#win");w.classList.add("mini");toast("已最小化");setTimeout(function(){w.classList.remove("mini")},1200)});
 $("#winMax").addEventListener("click",function(){$("#win").classList.toggle("max");toast($("#win").classList.contains("max")?"已最大化":"已还原窗口大小")});
 $("#winClose").addEventListener("click",function(){$("#win").style.visibility="hidden";$("#reopen").classList.add("on")});
 $("#reopenBtn").addEventListener("click",function(){$("#win").style.visibility="";$("#reopen").classList.remove("on")});
 
-/* 检查更新 + 更新弹窗 */
+/* 检查更新 + 更新弹窗：真实检查由桌面适配层接管，这里只做空状态 */
 var updated=false,checking=false;
-function openUpd(){if(updated){toast("已经是最新版本 v0.2.0");return}$("#updMask").classList.add("on")}
+function openUpd(){toast("尚未检查到新版本，点「检查更新」再查一次")}
 $$("[data-open-upd]").forEach(function(b){b.addEventListener("click",openUpd)});
-function checkUpdate(){
-  if(checking)return;checking=true;
-  var ic=$("#checkIc"),txt=$("#checkTxt");
-  ic.classList.add("spin");txt.textContent="检查中…";
-  setTimeout(function(){
-    ic.classList.remove("spin");checking=false;
-    var now=new Date(),hh=("0"+now.getHours()).slice(-2),mm=("0"+now.getMinutes()).slice(-2);
-    $("#lastCheck").textContent="今天 "+hh+":"+mm;
-    if(updated){txt.textContent="已是最新";toast("检查完成：已经是最新版本 v0.2.0")}
-    else{txt.textContent="检查更新";toast("检查完成：发现新版本 v0.2.0");setTimeout(openUpd,450)}
-  },1300);
-}
+function checkUpdate(){toast("正在检查更新…")}
 $("#checkBtn").addEventListener("click",checkUpdate);
 $$("[data-check]").forEach(function(b){b.addEventListener("click",checkUpdate)});
 function closeUpd(){var m=$("#updMask");m.classList.add("closing");setTimeout(function(){m.classList.remove("on","closing")},280)}
-$("#updLater").addEventListener("click",function(){closeUpd();toast("好的，下次启动还会提醒你（可在主页关掉弹窗提醒）")});
+$("#updLater").addEventListener("click",closeUpd);
 $("#updMask").addEventListener("click",function(e){if(e.target===this)closeUpd()});
-$("#updNow").addEventListener("click",function(){
-  $("#updActions").style.display="none";$("#dlWrap").style.display="block";
-  var p=0,bar=$("#dlBar"),txt=$("#dlTxt");
-  var iv=setInterval(function(){
-    p+=Math.random()*14+6;if(p>=100){p=100;clearInterval(iv);
-      txt.textContent="下载完成，正在安装并重启…";
-      setTimeout(function(){
-        updated=true;$("#updMask").classList.remove("on");
-        $("#verTag").textContent="v0.2.0";$("#curVer").textContent="v0.2.0";
-        $("#updDot").style.display="none";$("#navUpd").style.display="none";$("#sideUpd").style.display="none";
-        $("#checkTxt").textContent="已是最新";
-        toast("更新完成：已升级到 v0.2.0（预览演示）");
-        $("#dlWrap").style.display="none";$("#updActions").style.display="flex";bar.style.width="0";
-      },800);
-    }
-    bar.style.width=p+"%";txt.textContent="正在下载更新包… "+Math.floor(p)+"%（约 38 MB）";
-  },180);
-});
+$("#updNow").addEventListener("click",function(){toast("尚未下载到更新包")});
 
-/* 主页数字滚动 */
-$$("[data-count]").forEach(function(el){
-  var target=+el.dataset.count,t0=null;
-  function step(ts){if(!t0)t0=ts;var k=Math.min(1,(ts-t0)/1100);el.textContent=Math.round(target*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)}
-  requestAnimationFrame(step);
-});
 /* 主页点阵漂移（可见版） */
 var cv=$("#dots"),ctx=cv.getContext("2d"),dots=[],raf=null,mouse={x:-999,y:-999};
 function sizeDots(){var r=cv.parentElement.getBoundingClientRect();cv.width=r.width;cv.height=r.height;
@@ -1702,7 +1661,7 @@ cv.parentElement.addEventListener("pointerleave",function(){mouse.x=-999;mouse.y
 window.addEventListener("resize",function(){if(raf)sizeDots()});
 startDots();
 /* 心跳 */
-var hb=0;setInterval(function(){hb+=5;$("#heartbeat").textContent=hb+" 秒前";if(hb>=15)hb=0},5000);
+/* 心跳只显示真实回传，未连接时保持 — */
 
 /* ===== 正式版功能逻辑（桌面预览版，内存数据） ===== */
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -1716,39 +1675,11 @@ function bindSwitch(id,initial,onChange){var el=$(id);if(!el)return{get:function
   return{get:function(){return v},set:function(nv){v=!!nv;paint()}}}
 
 /* 名单（服务器/分组/子频道/身份组，含可见性） */
-var DIRECTORY=[
- {id:"fer",name:"FER DOJ | 前线响应紧急职业模拟服务器",icon:"F",tone:"#22c98d",
-  groups:["管理区","公共区","值班区"],
-  channels:[
-   {id:"talk-fer",name:"在线数据同步",group:"管理区",priv:true,visible:["总警监","管理组"],users:[]},
-   {id:"announce",name:"公告",group:"公共区",priv:false,visible:["总警监","管理组","值班警长","LSPD 警员","社区访客","市民"],users:[]},
-   {id:"recruit",name:"招募",group:"公共区",priv:false,visible:["总警监","管理组","值班警长","社区访客","市民"],users:[]},
-   {id:"notice",name:"通知",group:"公共区",priv:false,visible:["总警监","管理组","值班警长","LSPD 警员","市民"],users:[]},
-   {id:"brief-ch",name:"每日简报",group:"值班区",priv:true,visible:["总警监","管理组","值班警长","LSPD 警员","LSSD 警员","SAHP 警员"],users:[]},
-   {id:"wl-apply",name:"白名单申请",group:"公共区",priv:false,visible:["总警监","管理组","值班警长","社区访客","市民"],users:[]},
-   {id:"online-watch",name:"在线监测",group:"值班区",priv:true,visible:["总警监","管理组","值班警长"],users:["Kevin Jones"]},
-   {id:"duty-room",name:"值班室",group:"值班区",priv:true,visible:["总警监","管理组","值班警长","LSPD 警员"],users:[]}
-  ],
-  roles:[
-   {id:"r-chief",name:"总警监",admin:true},{id:"r-admin",name:"管理组",admin:true},
-   {id:"r-sheriff",name:"值班警长"},{id:"r-lspd",name:"LSPD 警员"},{id:"r-lssd",name:"LSSD 警员"},
-   {id:"r-bcso",name:"BCSO 警员"},{id:"r-sahp",name:"SAHP 警员"},{id:"r-po1",name:"PO I"},
-   {id:"r-lsfd",name:"LSFD 医护"},{id:"r-visitor",name:"社区访客"},{id:"r-citizen",name:"市民"}
-  ]},
- {id:"eosa",name:"The Emergency Of S.A. WIKI",icon:"E",tone:"#4da3ff",
-  groups:["管理区","公共区"],
-  channels:[
-   {id:"talk-eosa",name:"在线数据同步",group:"管理区",priv:true,visible:["管理员"],users:[]},
-   {id:"eosa-announce",name:"公告",group:"公共区",priv:false,visible:["管理员","编辑","访客"],users:[]},
-   {id:"eosa-wiki",name:"知识库",group:"公共区",priv:false,visible:["管理员","编辑","访客"],users:[]},
-   {id:"eosa-recruit",name:"招募",group:"公共区",priv:false,visible:["管理员","编辑","访客"],users:[]}
-  ],
-  roles:[{id:"e-admin",name:"管理员",admin:true},{id:"e-editor",name:"编辑"},{id:"e-visitor",name:"访客"}]}
-];
-var talkChannel={guildId:"fer",channelId:"talk-fer"};
-var dirUpdatedAt=Date.now();
-function guildOf(id){return DIRECTORY.filter(function(g){return g.id===id})[0]||DIRECTORY[0]}
-function channelOf(g,id){return g.channels.filter(function(c){return c.id===id})[0]||g.channels[0]}
+var DIRECTORY=[];
+var talkChannel={guildId:"",channelId:""};
+var dirUpdatedAt=null;
+function guildOf(id){return DIRECTORY.filter(function(g){return g.id===id})[0]||{id:"",name:"暂无服务器（未连接）",icon:"—",tone:"#6d8098",groups:[],channels:[],roles:[]}}
+function channelOf(g,id){return g.channels.filter(function(c){return c.id===id})[0]||{id:"",name:"暂无子频道",group:"",priv:true,visible:[],users:[]}}
 function fillSelect(sel,options,value){
   if(!sel)return;
   sel.innerHTML=options.map(function(o){return '<option value="'+esc(o.value)+'" data-icon="'+esc(o.icon||"#")+'" data-tone="'+esc(o.tone||"#22c98d")+'" data-desc="'+esc(o.desc||"")+'">'+esc(o.label)+"</option>"}).join("");
@@ -1756,18 +1687,21 @@ function fillSelect(sel,options,value){
   if(sel.selectedIndex<0)sel.selectedIndex=0;
   if(sel._ddRebuild)sel._ddRebuild();else if(sel._ddSync)sel._ddSync();
 }
-function guildOptions(){return DIRECTORY.map(function(g){return{value:g.id,label:g.name,icon:g.icon,tone:g.tone,desc:g.channels.length+" 个子频道 · "+g.roles.length+" 个身份组"}})}
-function channelOptions(g){return g.channels.map(function(c){return{value:c.id,label:"# "+c.name,icon:"#",tone:c.priv?"#ffb454":"#22c98d",desc:c.group+" · "+(c.priv?"私密频道":"公开频道")}})}
+function guildOptions(){if(!DIRECTORY.length)return[{value:"",label:"暂无服务器（未连接）",icon:"—",tone:"#6d8098",desc:"连接服务器后显示真实名单"}];return DIRECTORY.map(function(g){return{value:g.id,label:g.name,icon:g.icon,tone:g.tone,desc:g.channels.length+" 个子频道 · "+g.roles.length+" 个身份组"}})}
+function channelOptions(g){if(!g.channels.length)return[{value:"",label:"暂无子频道",icon:"—",tone:"#6d8098",desc:"未连接"}];return g.channels.map(function(c){return{value:c.id,label:"# "+c.name,icon:"#",tone:c.priv?"#ffb454":"#22c98d",desc:c.group+" · "+(c.priv?"私密频道":"公开频道")}})}
 function roleOptions(g,noneLabel){var arr=g.roles.map(function(r){return{value:r.id,label:r.name,icon:r.name.slice(0,1),tone:r.admin?"#ffb454":"#4da3ff",desc:r.admin?"管理员权限":"身份组"}});
   if(noneLabel)arr.unshift({value:"",label:noneLabel,icon:"—",tone:"#6d8098",desc:"不指定"});return arr}
 function refreshDirectory(manual){
-  var st=$("#dirStatus");if(st)st.textContent="名单刷新中…";
-  var note=$("#dirNote");if(note)note.textContent="正在拉取最新服务器 / 子频道 / 身份组名单…";
-  setTimeout(function(){dirUpdatedAt=Date.now();
-    if(st)st.textContent="名单已同步 · "+DIRECTORY.length+" 个服务器 · "+fmtClock(dirUpdatedAt);
-    if(note)note.textContent="名单已更新于 "+fmtClock(dirUpdatedAt)+"，草稿没丢。";
-    if(manual)toast("名单已刷新："+DIRECTORY.length+" 个服务器");
-  },900);
+  var st=$("#dirStatus"),note=$("#dirNote");
+  if(!DIRECTORY.length){
+    if(st)st.textContent="暂无服务器名单 · 未连接";
+    if(note)note.textContent="尚未连接服务器，暂无服务器 / 子频道 / 身份组名单。";
+    if(manual)toast("尚未连接服务器，暂无名单可刷新");
+    return;
+  }
+  if(st)st.textContent="名单已同步 · "+DIRECTORY.length+" 个服务器";
+  if(note)note.textContent="名单已更新，草稿没丢。";
+  if(manual)toast("名单已刷新："+DIRECTORY.length+" 个服务器");
 }
 ["#dirRefresh","#dirRefresh2","#dirRefresh3"].forEach(function(id){var b=$(id);if(b)b.addEventListener("click",function(){refreshDirectory(true)})});
 
@@ -1790,7 +1724,7 @@ function confirmModal(title,body,okText,onOk){
 }
 
 /* 身份组多选（含分组整理，正式版 RoleGroupPicker 逻辑） */
-var roleGroups=[{name:"警衔职级",roles:["r-chief","r-sheriff","r-po1"]},{name:"办公室 / 部门",roles:["r-admin","r-lspd","r-lssd","r-bcso","r-sahp","r-lsfd"]},{name:"其他",roles:["r-visitor","r-citizen","e-admin","e-editor","e-visitor"]}];
+var roleGroups=[];
 function openRolePicker(opts){
   var guild=guildOf(opts.guildId),selected=opts.selected.slice(),organize=false,held=null,query="";
   var body=openModal(opts.title,opts.sub||"可多选，选完点完成。",'<div id="rpWrap"></div>',true);
@@ -1867,10 +1801,10 @@ function openTalk(){
   function render(){
     var g=guildOf(selGuild),curG=guildOf(talkChannel.guildId),curC=channelOf(curG,talkChannel.channelId);
     var chan=channelOf(g,selChan);
-    var html='<div class="okbox">当前使用：<b style="color:var(--ink)">'+esc(curG.name)+" · # "+esc(curC.name)+'</b><br>这里会传在线名单和面板设置，可见身份组越少越安全。保存时会先实测机器人可读可写（发一条校验消息并立即删除），校验失败不切换。</div>'
+    var html='<div class="okbox">当前使用：<b style="color:var(--ink)">'+(talkChannel.guildId?esc(curG.name)+" · # "+esc(curC.name):"尚未设置")+'</b><br>这里会传在线名单和面板设置，可见身份组越少越安全。保存时会先实测机器人可读可写（发一条校验消息并立即删除），校验失败不切换。</div>'
       +'<label class="fl">机器人所在服务器</label><div class="srv-grid">'
-      +DIRECTORY.map(function(x){return '<button class="srv-card'+(x.id===selGuild?" on":"")+'" data-talk-guild="'+x.id+'"><b>'+esc(x.name)+"</b><p>"+x.groups.length+" 个分组 · "+x.channels.length+" 个子频道 · "+x.roles.length+" 个身份组"+(talkChannel.guildId===x.id?" · 同步频道在此":"")+"</p></button>"}).join("")
-      +'</div><div style="display:flex;gap:9px;margin-top:11px;flex-wrap:wrap"><button class="mini-btn" id="talkRefresh">刷新名单</button><span class="note" style="margin:0;align-self:center">名单更新于 '+fmtClock(dirUpdatedAt)+"</span></div>";
+      +(DIRECTORY.length?DIRECTORY.map(function(x){return '<button class="srv-card'+(x.id===selGuild?" on":"")+'" data-talk-guild="'+x.id+'"><b>'+esc(x.name)+"</b><p>"+x.groups.length+" 个分组 · "+x.channels.length+" 个子频道 · "+x.roles.length+" 个身份组"+(talkChannel.guildId===x.id?" · 同步频道在此":"")+"</p></button>"}).join(""):'<p class="desc" style="padding:14px 4px">暂无服务器，连接服务器后这里显示真实名单。</p>')
+      +'</div><div style="display:flex;gap:9px;margin-top:11px;flex-wrap:wrap"><button class="mini-btn" id="talkRefresh">刷新名单</button><span class="note" style="margin:0;align-self:center">名单更新于 '+(dirUpdatedAt?fmtClock(dirUpdatedAt):"—")+"</span></div>";
     g.groups.concat(["未分组"]).forEach(function(grp){
       var chans=g.channels.filter(function(c){return(c.group||"未分组")===grp});
       if(!chans.length)return;
@@ -1897,23 +1831,23 @@ function openTalk(){
     body.querySelector("#talkWrap").innerHTML=html;
     fillSelect(body.querySelector("#talkNewGroup"),[{value:"",label:"未分组（不放进分组）",icon:"—",tone:"#6d8098",desc:"建在服务器根部"}].concat(g.groups.map(function(x){return{value:x,label:x,icon:"▦",tone:"#4da3ff",desc:"分组"}})),g.groups[0]||"");
     enhanceSelect(body.querySelector("#talkNewGroup"));
-    $$("[data-talk-guild]",body).forEach(function(b){b.addEventListener("click",function(){selGuild=b.dataset.talkGuild;selChan=guildOf(selGuild).channels[0].id;visOpen=false;visQuery="";render()})});
+    $$("[data-talk-guild]",body).forEach(function(b){b.addEventListener("click",function(){selGuild=b.dataset.talkGuild;selChan=(guildOf(selGuild).channels[0]||{}).id||"";visOpen=false;visQuery="";render()})});
     $$("[data-talk-chan]",body).forEach(function(b){b.addEventListener("click",function(){selChan=b.dataset.talkChan;visOpen=false;visQuery="";render()})});
     body.querySelector("#talkRefresh").addEventListener("click",function(){refreshDirectory(true);setTimeout(render,1000)});
     body.querySelector("#visToggle").addEventListener("click",function(){visOpen=!visOpen;render()});
     var vs=body.querySelector("#visSearch");
     if(vs)vs.addEventListener("input",function(){visQuery=vs.value;var pos=vs.selectionStart;render();var s2=body.querySelector("#visSearch");if(s2){s2.focus();s2.setSelectionRange(pos,pos)}});
     body.querySelector("#talkClose").addEventListener("click",closeModal);
-    body.querySelector("#talkSave").addEventListener("click",function(){
+    body.querySelector("#talkSave").addEventListener("click",function(){if(!DIRECTORY.length){toast("尚未连接服务器，暂无频道可选");return}
       if(selGuild===talkChannel.guildId&&selChan===talkChannel.channelId){toast("已在使用这个频道");return}
       var doSave=function(){
         var btn=body.querySelector("#talkSave");btn.textContent="校验中…发校验消息并删除";btn.disabled=true;
-        setTimeout(function(){talkChannel={guildId:selGuild,channelId:selChan};toast("Talk 频道已切换到 # "+channelOf(guildOf(selGuild),selChan).name+"（预览演示）");render()},1000);
+        setTimeout(function(){talkChannel={guildId:selGuild,channelId:selChan};toast("尚未连接服务器，未切换频道");render()},1000);
       };
       if(!chan.priv)confirmModal("这个频道不是私密频道","「# "+esc(chan.name)+"」所有人都能看见，在线名单、设置与机器人状态会发到这里，等于公开。确定还要切换吗？更建议选私密频道。","仍要切换",function(){openTalk();setTimeout(doSave,60)});
       else doSave();
     });
-    body.querySelector("#talkCreate").addEventListener("click",function(){
+    body.querySelector("#talkCreate").addEventListener("click",function(){if(!DIRECTORY.length){toast("尚未连接服务器，不能新建频道");return}
       var name=body.querySelector("#talkNewName").value.trim(),grp=body.querySelector("#talkNewGroup").value;
       if(!name){toast("先填频道名，默认「在线数据同步」");return}
       if(g.channels.some(function(c){return c.name===name&&(c.group||"")===grp})){toast("同组已有同名频道，不重复建");return}
@@ -1921,7 +1855,7 @@ function openTalk(){
         var id="talk-"+Date.now();
         g.channels.unshift({id:id,name:name,group:grp,priv:true,visible:g.roles.filter(function(r){return r.admin}).map(function(r){return r.name}),users:[]});
         talkChannel={guildId:g.id,channelId:id};selGuild=g.id;selChan=id;
-        toast("私密同步频道已建好并切换（预览演示）");openTalk();
+        toast("尚未连接服务器，未新建频道");openTalk();
       });
     });
   }
@@ -1945,25 +1879,14 @@ var TOOLS=[
  {id:"snippet1",name:"落款片段",grp:"片段",ins:"\n—— 运营组"},{id:"snippet2",name:"报名片段",grp:"片段",ins:"\n报名方式：私信管理员"}
 ];
 var EMOJIS=["✅","❌","👍","👎","🆗","⛔","✔️","✖️","🟢","🔴","⭐","🔥","👮","🚓","📢","📌","🎉","🙏","💯","⚠️"];
-var toolCounts={bold:12,divider:9,atall:7,emoji:6,list:5,quote:4};
+var toolCounts={};
 var SEND_COLORS=["#0a9d6c","#2f6fd6","#d97706","#dc4040","#7c5cd6","#14181d"];
-var badgeSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d67c"/><stop offset=".55" stop-color="#d9a83c"/><stop offset="1" stop-color="#a8781d"/></linearGradient></defs><path d="M100 4 L121 62 L183 40 L142 88 L196 112 L136 124 L160 182 L107 143 L100 196 L93 143 L40 182 L64 124 L4 112 L58 88 L17 40 L79 62 Z" fill="url(#g)" stroke="#7c5a12" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="102" r="46" fill="#1d3a6e" stroke="#f6d67c" stroke-width="4"/><path d="M72 122 L92 84 L104 104 L114 90 L130 122 Z" fill="#dbe8fa"/><circle cx="118" cy="80" r="7" fill="#f6d67c"/><text x="100" y="142" text-anchor="middle" font-size="13" font-weight="800" fill="#f6d67c" letter-spacing="2">SAHP</text></svg>';
-var imgLib=[{id:"img-badge",name:"SAHP 星形徽章.png",url:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(badgeSvg)}];
-function defaultTable(){return{head:["招聘职位","要求","招聘状态"],rows:[["运营","","招聘中"],["版主","","招聘中"]]}}
-var draft={guildId:"fer",channelId:"announce",type:"card",title:"圣安地列斯州公路巡警 - SAHP",
- segments:[{text:"圣安地列斯州公路巡警是美国规模最大的州级执法机构，成立于 1929 年 8 月 14 日，最初隶属于机动车辆管理局，由全州各县的摩托巡逻队统一整编而成；1947 年升格为独立的州政府部门，1995 年与州警察合并后，职责进一步扩展至州政府财产与要员保护。\n\n安全、服务与保障 —— Safety, Service, and Security",imageId:"img-badge",pos:"right"}],
- color:"#0a9d6c",footer:"运营组",footerLine:true,atAll:false,table:defaultTable()};
+var imgLib=[];
+function defaultTable(){return{head:["招聘职位","要求","招聘状态"],rows:[["","",""]]}}
+var draft={guildId:"",channelId:"",type:"card",title:"",segments:[{text:"",imageId:null,pos:"right"}],color:"#0a9d6c",footer:"",footerLine:true,atAll:false,table:defaultTable()};
 var activeSeg=0;
-var templates=[
- {id:"tpl1",name:"巡逻通知",builtin:true,data:{type:"card",title:"巡逻通知",segments:[{text:"各位警员注意，本时段巡逻安排如下：",imageId:null,pos:"right"},{text:"请按分配区域到岗，异常情况及时上报指挥中心。",imageId:null,pos:"right"}],color:"#0a9d6c",footer:"运营组",footerLine:true,atAll:false,table:defaultTable()}},
- {id:"tpl2",name:"招聘公告",builtin:true,data:{type:"table",title:"招聘公告",segments:[{text:"",imageId:null,pos:"right"}],color:"#2f6fd6",footer:"运营组",footerLine:true,atAll:false,table:{head:["招聘职位","要求","招聘状态"],rows:[["运营","熟悉社区运营","招聘中"],["版主","熟悉频道管理","招聘中"]]}}},
- {id:"tpl3",name:"维护公告",builtin:true,data:{type:"card",title:"维护公告",segments:[{text:"服务器将于今晚进行维护，维护期间暂时无法进入。",imageId:null,pos:"right"},{text:"维护完成时间另行通知，感谢理解。",imageId:null,pos:"right"}],color:"#d97706",footer:"运营组",footerLine:true,atAll:true,table:defaultTable()}}
-];
-var deletedBuiltin=[];
-var sendRecords=[
- {target:"FER DOJ · # 公告",msg:"SAHP 部门介绍已发送",at:Date.now()-18*60000,ok:true},
- {target:"FER DOJ · # 招募",msg:"LSPD 招募开启已发送",at:Date.now()-86400000,ok:true}
-];
+var templates=[];
+var sendRecords=[];
 function imgOf(id){return imgLib.filter(function(x){return x.id===id})[0]||null}
 function draftChars(){return draft.title.length+draft.segments.reduce(function(a,s){return a+s.text.length},0)}
 function touchDraft(){var n=$("#draftNote");if(n)n.textContent="草稿已自动保存 · "+fmtClock(Date.now())+" · 切服务器、切页面都不会丢";renderPreview()}
@@ -2027,8 +1950,8 @@ function renderPreview(){
       +(draft.footer?'<div class="embed-foot" style="'+(draft.footerLine?"":"border-top:0;padding-top:4px")+'">'+esc(draft.footer)+"</div>":"")+"</div>";
   }
   $$(".md-spoiler",wrap).forEach(function(s){s.addEventListener("click",function(){s.classList.toggle("open")})});
-  $("#pvMeta").innerHTML="发送到 <b style='color:var(--ink)'>"+esc(g.name)+" · # "+esc(c.name)+"</b> · 共 "+draftChars()+" 字"+(draft.atAll?' · <b style="color:var(--amber)">@全体成员</b>':"")+"。与实际发送 1:1；做不到的排版不提供、不伪装。";
-  $("#sendBtn").textContent="发送到 # "+c.name;
+  $("#pvMeta").innerHTML=(c.id?"发送到 <b style='color:var(--ink)'>"+esc(g.name)+" · # "+esc(c.name)+"</b>":"尚未连接服务器，暂无发送目标")+" · 共 "+draftChars()+" 字"+(draft.atAll?' · <b style="color:var(--amber)">@全体成员</b>':"")+"。与实际发送 1:1；做不到的排版不提供、不伪装。";
+  $("#sendBtn").textContent=c.id?"发送到 # "+c.name:"发送消息（未连接）";
 }
 function renderSendRecords(){
   $("#sendRecords").innerHTML=sendRecords.length?sendRecords.slice(0,20).map(function(r){
@@ -2181,7 +2104,7 @@ $$("#typeSeg [data-type]").forEach(function(b){b.addEventListener("click",functi
 $("#msgTitle").addEventListener("input",function(){draft.title=this.value;touchDraft()});
 $("#msgFooter").addEventListener("input",function(){draft.footer=this.value;touchDraft()});
 function renderTplSelect(keep){
-  fillSelect($("#tplSel"),templates.map(function(t){return{value:t.id,label:t.name,icon:t.builtin?"预":"我",tone:t.builtin?"#4da3ff":"#22c98d",desc:(t.builtin?"预置模板":"我的模板")+" · "+(t.data.type==="table"?"三列表格":t.data.type==="text"?"KMarkdown 文本":"卡片消息")}}),keep||$("#tplSel").value);
+  fillSelect($("#tplSel"),templates.length?templates.map(function(t){return{value:t.id,label:t.name,icon:t.builtin?"预":"我",tone:t.builtin?"#4da3ff":"#22c98d",desc:"我的模板 · "+(t.data.type==="table"?"三列表格":t.data.type==="text"?"KMarkdown 文本":"卡片消息")}}):[{value:"",label:"暂无模板",icon:"—",tone:"#6d8098",desc:"存为我的模板后显示在这里"}],keep||$("#tplSel").value);var nt=$("#navTpl");if(nt)nt.textContent=templates.length+" 模板";
 }
 $("#tplSel").addEventListener("change",function(){
   var t=templates.filter(function(x){return x.id===this.value})[0];if(!t)return;
@@ -2197,15 +2120,10 @@ $("#tplSave").addEventListener("click",function(){
 });
 $("#tplDelete").addEventListener("click",function(){
   var id=$("#tplSel").value,t=templates.filter(function(x){return x.id===id})[0];if(!t){toast("暂无模板");return}
-  confirmModal("删除模板","确定删除模板「"+esc(t.name)+"」？"+(t.builtin?"预置模板删除后可恢复。":"我的模板删除后不可恢复。"),"删除",function(){
+  confirmModal("删除模板","确定删除模板「"+esc(t.name)+"」？删除后不可恢复。","删除",function(){
     templates=templates.filter(function(x){return x.id!==id});
-    if(t.builtin)deletedBuiltin.push(t);
     renderTplSelect(templates.length?templates[0].id:null);toast("模板已删除");
   });
-});
-$("#tplRestore").addEventListener("click",function(){
-  if(!deletedBuiltin.length){toast("没有已删的预置模板");return}
-  templates=deletedBuiltin.concat(templates);deletedBuiltin=[];renderTplSelect(templates[0].id);toast("已恢复预置模板");
 });
 function buildCardJson(){
   if(draft.type==="text")return{type:"kmarkdown",content:draft.segments.map(function(s){return s.text}).join("\n")};
@@ -2241,19 +2159,12 @@ $("#jsonBtn").addEventListener("click",function(){
   });
 });
 $("#sendBtn").addEventListener("click",function(){
+  if(!DIRECTORY.length){toast("尚未连接服务器，不能发送");return}
   var g=guildOf(draft.guildId),c=channelOf(g,draft.channelId);
   var full=draft.type==="table"?draft.title+"\n"+draft.table.head.join(" | ")+"\n"+draft.table.rows.map(function(r){return r.join(" | ")}).join("\n")
     :(draft.title?draft.title+"\n":"")+draft.segments.map(function(s){return s.text}).join("\n\n");
   if(!full.trim()){toast("还不能发送：内容是空的");return}
-  confirmModal("确认发送","发送到 <b style='color:var(--ink)'>"+esc(g.name)+" · # "+esc(c.name)+"</b>"+(draft.atAll?"，并 <b style='color:var(--amber)'>@全体成员</b>":"")+"。<br><br><span style='white-space:pre-wrap'>"+esc(full)+"</span>","发送消息",function(){
-    var rec={target:g.name.split("|")[0].trim()+" · # "+c.name,msg:"发送中…",at:Date.now(),ok:null};
-    sendRecords.unshift(rec);renderSendRecords();
-    var btn=$("#sendBtn"),old=btn.textContent,p=0;btn.disabled=true;
-    var iv=setInterval(function(){p+=20;btn.textContent="已发送 "+Math.min(100,p)+"%";
-      if(p>=100){clearInterval(iv);btn.disabled=false;btn.textContent=old;
-        rec.ok=true;rec.msg=(draft.title||"消息")+" 已发送";renderSendRecords();
-        toast("已下发发送到 # "+c.name+"（预览演示）")}},160);
-  });
+  toast("尚未连接服务器，不能发送");
 });
 function initSendSelects(){
   fillSelect($("#srvSel"),guildOptions(),draft.guildId);
@@ -2261,13 +2172,13 @@ function initSendSelects(){
 }
 $("#srvSel").addEventListener("change",function(){
   draft.guildId=this.value;var g=guildOf(draft.guildId);
-  draft.channelId=g.channels[0].id;
+  draft.channelId=(g.channels[0]||{}).id||"";
   fillSelect($("#chSel"),channelOptions(g),draft.channelId);
   toast("已切换到 "+g.name+"，频道名单已随服务器更换，草稿没丢");
   touchDraft();
 });
 $("#chSel").addEventListener("change",function(){draft.channelId=this.value;touchDraft()});
-initSendSelects();renderTplSelect("tpl1");renderTools();renderImgLib();applyDraftToUI();renderSendRecords();
+initSendSelects();renderTplSelect("");renderTools();renderImgLib();applyDraftToUI();renderSendRecords();
 
 /* ===== 每日简报 ===== */
 var WEATHER_POOL=[
@@ -2279,33 +2190,20 @@ var WEATHER_POOL=[
 function rollWx(){var w=WEATHER_POOL[Math.floor(Math.random()*WEATHER_POOL.length)];
   var south=14+Math.floor(Math.random()*16);
   return{name:w.name,icon:w.icon,tip:w.tip,south:south,north:south-(3+Math.floor(Math.random()*3))}}
-var wx=rollWx();
-function newTask(){return{name:"每日勤务简报",enabled:false,time:"08:00:00",guildId:"fer",channelId:"brief-ch",place:"",postal:"",division:"",sheriff:"",min:4,max:6,atMode:"none",roleId:"",weather:true,parts:[],jurs:[]}}
-var briefTasks=[
- {name:"每日勤务简报",enabled:true,time:"08:00:00",guildId:"fer",channelId:"brief-ch",place:"洛圣都警察局",postal:"717",division:"01",sheriff:"Kevin Jones",min:4,max:6,atMode:"none",roleId:"",weather:true,parts:["south"],jurs:["LSPD"]},
- {name:"晚间巡逻简报",enabled:true,time:"20:00:00",guildId:"fer",channelId:"duty-room",place:"洛圣都警察局",postal:"",division:"",sheriff:"Jack Talia",min:3,max:5,atMode:"role",roleId:"r-sheriff",weather:true,parts:["north"],jurs:[]}
-];
+var wx=null;
+function newTask(){return{name:"",enabled:false,time:"",guildId:"",channelId:"",place:"",postal:"",division:"",sheriff:"",min:4,max:6,atMode:"none",roleId:"",weather:false,parts:[],jurs:[]}}
+var briefTasks=[newTask()];
 var briefIdx=0,briefSaved=JSON.stringify(briefTasks),pickedZones=[];
-var zones=[
- {id:"A",name:"佩利托湾",part:"north",jurs:["BCSO"]},{id:"B",name:"桑库多堡",part:"north",jurs:["BCSO","SAHP"]},
- {id:"C",name:"葡萄籽",part:"north",jurs:["BCSO"]},{id:"D",name:"哈莫尼镇",part:"north",jurs:["BCSO","SAHP"]},
- {id:"E",name:"沙滩海岸",part:"south",jurs:["LSPD","SAHP"]},{id:"F",name:"洛克福德山",part:"south",jurs:["LSPD"]},
- {id:"G",name:"好麦坞",part:"south",jurs:["LSPD"]},{id:"H",name:"市中心",part:"south",jurs:["LSPD","LSSD"]},
- {id:"I",name:"镜子公园",part:"south",jurs:["LSSD"]},{id:"J",name:"戴维斯",part:"south",jurs:["LSSD"]},
- {id:"K",name:"洛圣都国际机场",part:"south",jurs:["LSPD","SAHP"]}
-];
+var zones=[];
 function mapSvgUrl(zoneList){
   var cells=zoneList.map(function(z,i){var x=20+(i%4)*150,y=20+Math.floor(i/4)*120;
     return '<g><rect x="'+x+'" y="'+y+'" width="138" height="108" rx="14" fill="'+(z.part==="north"?"#173a2c":"#16324a")+'" stroke="#22c98d" stroke-width="2"/><text x="'+(x+69)+'" y="'+(y+46)+'" text-anchor="middle" font-size="34" font-weight="900" fill="#eef4fb">'+z.id+'</text><text x="'+(x+69)+'" y="'+(y+76)+'" text-anchor="middle" font-size="16" fill="#b9cbdd">'+esc(z.name)+"</text></g>"}).join("");
   var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400"><rect width="640" height="400" fill="#0e1a28"/>'+cells+"</svg>";
   return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
 }
-var mapImage={name:"巡逻规划图.png",url:mapSvgUrl(zones)};
+var mapImage=null;
 var pendingMap=null,zoneEditing=false,focusZone="";
-var briefRecords=[
- {target:"每日勤务简报 · # 每日简报",msg:"定时发送成功",at:Date.now()-3600000,ok:true},
- {target:"晚间巡逻简报 · # 值班室",msg:"定时发送成功",at:Date.now()-86400000,ok:true}
-];
+var briefRecords=[];
 function task(){return briefTasks[Math.min(briefIdx,briefTasks.length-1)]}
 function zoneLabel(id){var z=zones.filter(function(x){return x.id===id})[0];return z&&z.name?id+" 区（"+z.name+"）":id+" 区"}
 function poolZones(){var t=task();return zones.filter(function(z){return t.parts.indexOf(z.part)>-1||t.jurs.some(function(j){return z.jurs.indexOf(j)>-1})}).map(function(z){return z.id})}
@@ -2325,25 +2223,25 @@ function renderBriefPreview(){
   if(t.postal&&t.postal.trim())line("邮编号码",t.postal.trim());
   if(t.division&&t.division.trim())line("分局编号",t.division.trim());
   if(t.sheriff&&t.sheriff.trim())line("值班警长",t.sheriff.trim());
-  if(t.weather)line("今日天气",wx.icon+" "+wx.name+"，北部 "+wx.north+"℃ / 南部 "+wx.south+"℃。"+wx.tip);
+  if(t.weather&&wx)line("今日天气",wx.icon+" "+wx.name+"，北部 "+wx.north+"℃ / 南部 "+wx.south+"℃。"+wx.tip);
   line("巡逻区域",pickedZones.length?pickedZones.map(zoneLabel).join("、"):"未选定");
   $("#briefPvLines").innerHTML=lines.map(function(l){return"<div>"+l+"</div>"}).join("");
   /* 原图平时不显示：简报预览里也只显示按钮，点开才看上传的原图 */
   var pvImg=mapImage;
   $("#briefPvMap").innerHTML='<div class="brief-map-slot"><button class="map-view-btn'+(pvImg?"":" is-empty")+'" id="briefMapViewBtn" type="button">'+(pvImg?"点击查看规划图":"没有规划图")+"</button></div>";
   $("#briefMapViewBtn").addEventListener("click",openMapOriginal);
-  $("#wxNote").textContent=t.weather?wx.icon+" "+wx.name+" · 北部 "+wx.north+"℃ / 南部 "+wx.south+"℃":"随机天气已关";
+  $("#wxNote").textContent=t.weather&&wx?wx.icon+" "+wx.name+" · 北部 "+wx.north+"℃ / 南部 "+wx.south+"℃":t.weather?"尚未生成天气":"随机天气已关";
   var pool=poolZones();
   $("#poolNote").textContent="巡逻池共 "+pool.length+" 区："+(pool.length?pool.map(zoneLabel).join("、"):"空")+"。分区与辖区双向过滤，完全不沾边的已选项会自动取消。";
   briefDirtyCheck();
 }
 function renderZones(){
-  $("#zoneGrid").innerHTML=zones.map(function(z){
+  $("#zoneGrid").innerHTML=zones.length?zones.map(function(z){
     return '<div class="zone'+(pickedZones.indexOf(z.id)>-1?" picked":"")+(focusZone===z.id?" focus":"")+'" tabindex="0" data-zone="'+z.id+'" title="'+z.id+" 区 · "+esc(z.name)+" · "+(z.part==="north"?"北部":"南部")+" · "+z.jurs.join("/")+'">'
       +'<span class="zc">'+z.id+'</span><span class="zn">'+esc(z.name||"未标区名")+'</span><span class="zm">'+(z.part==="north"?"北部":"南部")+" · "+z.jurs.join("/")+"</span>"
       +(zoneEditing?'<input data-zone-name="'+z.id+'" value="'+esc(z.name)+'" aria-label="'+z.id+' 区具体巡逻区名" placeholder="未标区名">':"")
       +"</div>";
-  }).join("");
+  }).join(""):'<p class="desc" style="padding:14px 4px">暂无分区，上传规划图并确认后显示。</p>';
   $$("[data-zone]").forEach(function(el){el.addEventListener("click",function(e){
     if(e.target.tagName==="INPUT")return;focusZone=focusZone===el.dataset.zone?"":el.dataset.zone;renderZones()})});
   $("#zoneEditFoot").style.display=zoneEditing?"flex":"none";
@@ -2369,7 +2267,7 @@ function renderZones(){
 function renderPending(){
   var area=$("#pendingArea");
   if(!pendingMap){area.innerHTML="";return}
-  area.innerHTML='<div class="warnbox" style="margin-top:13px"><b>识别完成，待确认</b>：新规划图「'+esc(pendingMap.name)+'」识别出 '+pendingMap.zones.length+' 个区域，确认后才生效，旧区域选择如已失效请重选。</div>'
+  area.innerHTML='<div class="warnbox" style="margin-top:13px"><b>待确认</b>：新规划图「'+esc(pendingMap.name)+'」当前有 '+pendingMap.zones.length+' 个区域，确认后才生效；暂无识别结果时可手动添加。</div>'
     +'<div class="zone-grid">'+pendingMap.zones.map(function(z){
       return '<div class="zone"><span class="zc">'+z.id+'</span><span class="zn">'+esc(z.name||"未标区名")+'</span><span class="zm" style="opacity:1;transform:none">'+(z.part==="north"?"北部":"南部")+" · "+z.jurs.join("/")+'</span><button class="mini-btn danger" data-pending-del="'+z.id+'" style="margin-top:8px">删除区域</button></div>'}).join("")+"</div>"
     +(pendingMap.zones.length?"":'<p class="note">还没有区域：可以重新上传识别，或在下方逐个手动添加，添加后同样能确认生效。</p>')
@@ -2400,7 +2298,7 @@ function renderPending(){
   area.querySelector("#mapAbandon").addEventListener("click",function(){pendingMap=null;renderPending();renderMapStatus();toast("已放弃这次识别，当前规划图不变")});
 }
 function renderMapStatus(){
-  $("#mapStatus").innerHTML=pendingMap?'<div class="warnbox"><b>待确认</b>：新规划图已识别 '+pendingMap.zones.length+' 个区域，确认后才生效。</div>'
+  $("#mapStatus").innerHTML=pendingMap?'<div class="warnbox"><b>待确认</b>：新规划图当前有 '+pendingMap.zones.length+' 个区域，确认后才生效。</div>'
     :mapImage?'<div class="okbox">当前规划图「'+esc(mapImage.name)+'」已生效，共 '+zones.length+' 个分区，巡逻池 '+poolZones().length+' 区。</div>'
     :'<div class="warnbox"><b>没有规划图</b>：上传规划图识别并确认后才能选巡逻范围。</div>';
   var viewBtn=$("#mapViewBtn");
@@ -2410,8 +2308,8 @@ function renderMapStatus(){
 function simulateRecognize(image){
   $("#mapStatus").innerHTML='<div class="okbox">规划图已保存，正在识别区域与具体巡逻区名…</div>';
   setTimeout(function(){
-    pendingMap={name:image.name,image:image,zones:JSON.parse(JSON.stringify(zones))};
-    renderPending();renderMapStatus();toast("识别完成，待确认");
+    pendingMap={name:image.name,image:image,zones:[]};
+    renderPending();renderMapStatus();toast("规划图已上传，待确认区域（暂无识别结果，可手动添加）");
   },1400);
 }
 $("#mapUpload").addEventListener("change",function(){
@@ -2421,7 +2319,7 @@ $("#mapUpload").addEventListener("change",function(){
 });
 $("#mapReRecog").addEventListener("click",function(){
   if(!mapImage){toast("当前规划图不在面板里，请上传新规划图识别");return}
-  toast("正在重新识别当前规划图，读每个分区的具体巡逻区名…");
+  toast("暂无识别结果，可手动添加区域");
   simulateRecognize(mapImage);
 });
 /* 点开按钮才显示上传的原图 */
@@ -2458,14 +2356,14 @@ var taskWeatherSw=bindSwitch("#taskWeatherSw",true,function(v){task().weather=v;
 function renderTaskList(){
   $("#taskList").innerHTML=briefTasks.map(function(t,i){
     var g=guildOf(t.guildId),c=channelOf(g,t.channelId);
-    return '<button class="task-row'+(i===briefIdx?" on":"")+'" data-task="'+i+'"><span style="flex:1;min-width:0"><b>'+esc(t.name)+"</b><p>每日 "+t.time+" · "+esc(g.name.split("|")[0].trim())+" · # "+esc(c.name)+'</p></span><span class="tag '+(t.enabled?"tag-g":"tag-r")+'">'+(t.enabled?"启用":"停用")+"</span></button>";
+    return '<button class="task-row'+(i===briefIdx?" on":"")+'" data-task="'+i+'"><span style="flex:1;min-width:0"><b>'+esc(t.name||"未命名任务")+"</b><p>"+(t.time?"每日 "+t.time:"未设置时间")+" · "+esc(g.name.split("|")[0].trim())+(c.id?" · # "+esc(c.name):"")+'</p></span><span class="tag '+(t.enabled?"tag-g":"tag-r")+'">'+(t.enabled?"启用":"停用")+"</span></button>";
   }).join("");
   $$("[data-task]").forEach(function(b){b.addEventListener("click",function(){briefIdx=+b.dataset.task;syncTaskUI()})});
 }
 function syncTaskUI(){
   var t=task(),g=guildOf(t.guildId);
   renderTaskList();
-  $("#taskName").value=t.name;$("#taskTimeVal").textContent=t.time;
+  $("#taskName").value=t.name;$("#taskTimeVal").textContent=t.time||"未设置";
   fillSelect($("#taskGuild"),guildOptions(),t.guildId);
   fillSelect($("#taskChannel"),channelOptions(g),t.channelId);
   fillSelect($("#taskRole"),roleOptions(g),t.roleId||(g.roles[0]&&g.roles[0].id));
@@ -2502,7 +2400,7 @@ $("#taskDelete").addEventListener("click",function(){
     briefTasks.splice(briefIdx,1);briefIdx=Math.max(0,briefIdx-1);syncTaskUI();toast("任务已删除，保存后生效")});
 });
 function openTimePicker(current,onConfirm){
-  var parts=current.split(":").map(Number),vals=[parts[0]||0,parts[1]||0,parts[2]||0],maxes=[23,59,59],labs=["时","分","秒"];
+  var parts=(current||"").split(":").map(Number),vals=[parts[0]||0,parts[1]||0,parts[2]||0],maxes=[23,59,59],labs=["时","分","秒"];
   var presets=["06:00:00","08:00:00","12:00:00","18:00:00","20:00:00","22:00:00"];
   var b=openModal("点选时间","滚动滚轮或点数字选时 · 分 · 秒，也可以点常用时间。",
     '<div style="display:flex;gap:7px;flex-wrap:wrap">'+presets.map(function(p){return '<button class="mchip" data-preset="'+p+'">'+p+"</button>"}).join("")+"</div>"
@@ -2540,7 +2438,7 @@ $("#taskTimeBtn").addEventListener("click",function(){
 });
 function saveBrief(){
   briefSaved=JSON.stringify(briefTasks);briefDirtyCheck();
-  toast("全部简报任务已保存，后台按最新保存的时间运行");
+  toast(DIRECTORY.length?"全部简报任务已保存":"任务已保存到本地，尚未连接服务器，未下发");
 }
 $("#briefSave").addEventListener("click",saveBrief);
 $("#briefSaveTop").addEventListener("click",saveBrief);
@@ -2550,12 +2448,8 @@ function renderBriefRecords(){
   }).join(""):'<p class="desc" style="padding:14px 4px">暂无记录</p>';
 }
 $("#briefNow").addEventListener("click",function(){
-  if(JSON.stringify(briefTasks)!==briefSaved){toast("先保存全部任务，保存后才能立即发送当前任务");return}
-  var t=task(),g=guildOf(t.guildId),c=channelOf(g,t.channelId);
-  confirmModal("立即发送当前任务","把「"+esc(t.name)+"」立即发到 "+esc(g.name)+" · # "+esc(c.name)+(t.atMode==="all"?"，并 @全体成员":t.atMode==="role"?"，并 @所选身份组":"")+"？天气与巡逻区按当前抽取的一版。","立即发送",function(){
-    briefRecords.unshift({target:t.name+" · # "+c.name,msg:"立即发送成功",at:Date.now(),ok:true});
-    renderBriefRecords();toast("简报已下发到 # "+c.name+"（预览演示）");
-  });
+  if(!DIRECTORY.length){toast("尚未连接服务器，不能发送简报");return}
+  toast("尚未连接服务器，不能发送简报");
 });
 function setFlip(id,val){var el=$(id);if(!el)return;var b=el.querySelector("b");
   if(b.textContent!==val){b.textContent=val;el.classList.remove("tick");void el.offsetWidth;el.classList.add("tick")}}
@@ -2585,16 +2479,8 @@ function tickBrief(){
 syncTaskUI();renderBriefRecords();tickBrief();setInterval(tickBrief,1000);
 
 /* ===== 白名单审核 ===== */
-var wlCfg={enabled:true,testMode:false,guildId:"fer",channelId:"wl-apply",authRoles:["r-chief"],fallbackRole:"r-visitor",txUrl:"http://服务器地址:40120",txUser:"",txTested:true};
-var wlRecords=[
- {name:"示例申请人 · 陈小宇",code:"K7P2Q",role:"访客",st:"wait",note:"尚无回应，等待授权审核身份组回应，未上组。",time:"05:33",color:"#d97c16"},
- {name:"示例申请人 · 林子航",code:"M3X8A",role:"PO I",st:"wait",note:"已有回应但回应人不在授权审核身份组，等待授权组回应。",time:"05:17",color:"#2563c9"},
- {name:"示例申请人 · 周嘉宁",code:"R9T4B",role:"访客",st:"wait",note:"尚无回应，等待授权审核身份组回应，未上组。",time:"04:58",color:"#6a55d6"},
- {name:"示例申请人 · 吴承泽",code:"P5N1C",role:"社区访客",st:"pass",note:"授权组打 ✅，已上身份组，txAdmin 已过白。",time:"04:41",color:"#12805c"},
- {name:"示例申请人 · 郑雨桐",code:"H6W3D",role:"PO I",st:"pass",note:"授权组打 ✅，已上身份组，识别码待 txAdmin 过白。",time:"04:12",color:"#0e7c86"},
- {name:"示例申请人 · 何俊杰",code:"J2V7E",role:"访客",st:"rej",note:"授权组打 ❌，已拒绝，未上组。",time:"03:47",color:"#b03a3a"},
- {name:"示例申请人 · 测试员",code:"T3ST1",role:"市民",st:"test",note:"测试模式记录，未真上组、未过白。",time:"03:20",color:"#52677c"}
-];
+var wlCfg={enabled:false,testMode:false,guildId:"",channelId:"",authRoles:[],fallbackRole:"",txUrl:"",txUser:"",txTested:false};
+var wlRecords=[];
 var stTag={wait:'<span class="tag tag-a">待人工</span>',pass:'<span class="tag tag-g">已通过</span>',rej:'<span class="tag tag-r">已拒绝</span>',test:'<span class="tag tag-b">测试记录</span>',fail:'<span class="tag tag-r">处理失败</span>'};
 var curFilter="all",wlBaseline=null,reviewOn=false;
 /* 方案一最新版：纵向匀速不停循环。同一份记录渲染两组首尾相接，轨道平移 -50% 无缝回到起点；
@@ -2665,19 +2551,16 @@ $("#recSearch").addEventListener("input",renderRecs);
   window.addEventListener("resize",syncStuck);
 })();
 /* 两条刷新相位错开（上次运行时刻不同），谁先到期随时间轮换，不会永远同一项先到 */
-var scanLeft=linkRates.scan-4;
+var scanLeft=linkRates.scan;
 function doScan(manual){
-  scanLeft=linkRates.scan;$("#scanLast").textContent=fmtClock(Date.now());
-  var wait=wlRecords.filter(function(r){return r.st==="wait"}).length;
-  $("#scanSummary").textContent="读取 50 条 · 有效申请 "+wlRecords.length+" 条 · 待人工 "+wait+" 条 · 基线前忽略 "+(wlBaseline?"若干":"0")+" 条";
-  $("#scanTxt").textContent=wlCfg.enabled
-    ?"扫描完成：监控频道最新申请已核对，记录页已同步。继续监听中，授权组打表情后秒级处理。"
-    :"白名单审核已关闭，打开「启用白名单审核」并保存后恢复扫描。";
-  if(manual)toast("已开始扫描，记录页已是最新");
+  scanLeft=linkRates.scan;
+  $("#scanSummary").textContent="暂无数据";
+  $("#scanTxt").textContent="尚未连接服务器，暂无审核记录。";
+  if(manual)toast("尚未连接服务器，暂无可扫描的申请");
 }
 $("#scanNow").addEventListener("click",function(){doScan(true)});
-$("#wlReload").addEventListener("click",function(){renderRecs();toast("已重新读取配置和日志，正在编辑的内容没有被覆盖")});
-var wlEnabledSw=bindSwitch("#wlEnabledSw",true,function(v){wlCfg.enabled=v;toast(v?"白名单审核已启用，保存后立即生效":"白名单审核已关闭，保存后生效")});
+$("#wlReload").addEventListener("click",function(){renderRecs();toast("尚未连接服务器，暂无配置和日志可读取")});
+var wlEnabledSw=bindSwitch("#wlEnabledSw",false,function(v){wlCfg.enabled=v;toast(v?"白名单审核已启用，保存后立即生效":"白名单审核已关闭，保存后生效")});
 var wlTestSw=bindSwitch("#wlTestSw",false,function(v){wlCfg.testMode=v;toast(v?"测试模式已开：只记录，不真上组过白":"测试模式已关：正式模式")});
 var reviewSw=bindSwitch("#reviewSw",false,function(v){
   reviewOn=v;
@@ -2703,7 +2586,7 @@ function syncWlSelects(){
 }
 $("#wlGuild").addEventListener("change",function(){
   wlCfg.guildId=this.value;var g=guildOf(wlCfg.guildId);
-  wlCfg.channelId=g.channels[0].id;wlCfg.authRoles=[];wlCfg.fallbackRole="";
+  wlCfg.channelId=(g.channels[0]||{}).id||"";wlCfg.authRoles=[];wlCfg.fallbackRole="";
   syncWlSelects();toast("监控服务器已切换，身份组名单已随服务器更换");
 });
 $("#wlCh").addEventListener("change",function(){wlCfg.channelId=this.value});
@@ -2736,8 +2619,7 @@ $("#txBtn").addEventListener("click",function(){
     var url=b.querySelector("#txUrl").value.trim(),user=b.querySelector("#txUser").value.trim(),pass=b.querySelector("#txPass").value;
     if(!url||!user||(!pass&&!wlCfg.txTested)){toast("先填齐地址、账号和密码再测试");return}
     var btn=this;btn.textContent="测试中…";btn.disabled=true;
-    setTimeout(function(){btn.textContent="测试登录";btn.disabled=false;tested=true;
-      b.querySelector("#txState").textContent="✓ txAdmin 登录测试通过（预览演示）";toast("txAdmin 登录测试通过")},900);
+    setTimeout(function(){btn.textContent="测试登录";btn.disabled=false;tested=false;b.querySelector("#txState").textContent="尚未连接服务器，未测试";toast("尚未连接服务器，不能测试登录")},300);
   });
   b.querySelector("#txSave").addEventListener("click",function(){
     if(!tested){toast("保存被拦截：先测试登录，测通才能保存");return}
@@ -2745,23 +2627,12 @@ $("#txBtn").addEventListener("click",function(){
     syncWlSelects();closeModal();toast("txAdmin 已填入配置，点保存白名单配置生效");
   });
 });
-var SAMPLE_FIRST=["James","Michael","Robert","David","Daniel","Ethan","Lucas","Mason","Noah","Oliver","Sophia","Emma","Ava","Mia","Ella","Grace"];
-var SAMPLE_LAST=["Smith","Johnson","Brown","Taylor","Miller","Davis","Garcia","Wilson","Moore","Anderson","Thomas","Jackson","White","Harris","Clark","Lewis"];
-var SAMPLE_ROLES=["LSPD 警员","LSSD 警员","BCSO 警员","SAHP 警员","LSFD 消防员","市民"];
-var wlSample=null;
-function rollWlSample(){
-  var chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",code="";
-  for(var i=0;i<5;i++)code+=chars[Math.floor(Math.random()*chars.length)];
-  wlSample={name:SAMPLE_FIRST[Math.floor(Math.random()*SAMPLE_FIRST.length)]+" "+SAMPLE_LAST[Math.floor(Math.random()*SAMPLE_LAST.length)],
-    code:code,role:SAMPLE_ROLES[Math.floor(Math.random()*SAMPLE_ROLES.length)]};
-}
 function renderWlFormat(){
-  if(!wlSample)rollWlSample();
   var ln=$("#labelName").value.trim(),lc=$("#labelCode").value.trim(),lr=$("#labelRole").value.trim();
   var lines=[];
-  if(ln)lines.push(esc(ln)+"："+esc(wlSample.name));
-  if(lc)lines.push(esc(lc)+"："+esc(wlSample.code));
-  if(lr)lines.push(esc(lr)+"："+esc(wlSample.role));
+  if(ln)lines.push(esc(ln)+"：");
+  if(lc)lines.push(esc(lc)+"：");
+  if(lr)lines.push(esc(lr)+"：");
   $("#wlFormatPv").innerHTML=lines.length?lines.join("<br>"):"（三个标签都还没填，预览暂无内容）";
   $("#wlScope").textContent=lc&&lr?"当前审核：识别码 + 身份组，两个都审"
     :lc?"当前审核：只审识别码（通过只过白，不上身份组）"
@@ -2769,30 +2640,20 @@ function renderWlFormat(){
     :"识别码和身份组都没填，至少留一个才能保存";
 }
 ["labelName","labelCode","labelRole"].forEach(function(id){document.getElementById(id).addEventListener("input",renderWlFormat)});
-$("#wlSampleRoll").addEventListener("click",function(){rollWlSample();renderWlFormat()});
 $("#wlSave").addEventListener("click",function(){
   var lc=$("#labelCode").value.trim(),lr=$("#labelRole").value.trim();
   if(!lc&&!lr){toast("保存被拦截：识别码和身份组至少留一个");return}
   if(wlCfg.enabled&&!wlCfg.testMode&&!wlCfg.authRoles.length){toast("保存被拦截：正式模式未选授权审核身份组时不许保存");return}
   if(!$("#passEmoji").value.trim()||!$("#rejEmoji").value.trim()){toast("保存被拦截：通过/拒绝表情不能为空");return}
-  toast("白名单配置已保存并同步到服务器，立刻扫一次（预览演示）");
+  toast("配置已保存到本地，尚未连接服务器，未同步");
   doScan(false);
 });
 syncWlSelects();renderWlFormat();renderRecs();
 
 /* ===== 在线玩家 ===== */
-var players=[
- {name:"Kevin Jones",dept:"LSPD",rank:"警长",duty:true,loginMin:134,color:"#2563c9"},
- {name:"Jack Talia",dept:"LSSD",rank:"值班警长",duty:true,loginMin:107,color:"#12805c"},
- {name:"Ande Smith",dept:"SAHP",rank:"巡警",duty:true,loginMin:82,color:"#b8860b"},
- {name:"Kree Freeman",dept:"LSPD",rank:"警员",duty:true,loginMin:58,color:"#6a55d6"},
- {name:"示例角色 · 阿May",dept:"LSFD 医护",rank:"医护",duty:true,loginMin:43,color:"#b03a3a"},
- {name:"示例角色 · 老陈",dept:"市民",rank:"拖车司机",duty:false,loginMin:36,color:"#52677c"},
- {name:"示例角色 · 小林",dept:"市民",rank:"记者",duty:false,loginMin:21,color:"#0e7c86"},
- {name:"示例角色 · 新人",dept:"",rank:"",duty:false,loginMin:6,color:"#8496a9"}
-];
-var pageStart=Date.now(),snapAt=Date.now()-8000,onlineLeft=linkRates.online-7,jobFilter="all";
-var dailyStats=[{name:"Kevin Jones",mins:312},{name:"Jack Talia",mins:268},{name:"Ande Smith",mins:201},{name:"Kree Freeman",mins:154}];
+var players=[];
+var pageStart=Date.now(),snapAt=null,onlineLeft=linkRates.online,jobFilter="all";
+var dailyStats=[];
 function jobCat(p){
   if(!p.dept)return"未选角";
   if(/医护|LSFD|消防/.test(p.dept))return"医护";
@@ -2838,11 +2699,17 @@ $$("#jobChips .chip").forEach(function(c){c.addEventListener("click",function(){
   jobFilter=c.dataset.job;renderPlayers()})});
 $("#playerSearch").addEventListener("input",renderPlayers);
 function syncOnline(manual){
-  snapAt=Date.now()-3000;onlineLeft=linkRates.online;renderPlayers();tickOnlineMeta();
-  if(manual)toast("在线名单已刷新：当前 "+players.length+" 人在线，数据年龄 3 秒（预览演示）");
+  onlineLeft=linkRates.online;renderPlayers();tickOnlineMeta();
+  if(manual)toast("尚未连接服务器，暂无在线名单");
 }
 $("#onlineNow").addEventListener("click",function(){syncOnline(true)});
 function tickOnlineMeta(){
+  if(!snapAt){
+    $("#snapAge").textContent="暂无数据";
+    $("#staleWarn").style.display="none";
+    $("#snapTag").textContent="暂无数据";$("#snapTag").className="tag";
+    return;
+  }
   var age=Math.max(0,Math.floor((Date.now()-snapAt)/1000));
   $("#snapAge").textContent="数据时间 "+fmtClock(snapAt)+" · 数据年龄 "+age+" 秒";
   var stale=age>180;
@@ -2852,7 +2719,7 @@ function tickOnlineMeta(){
   $("#snapTag").className="tag "+(stale?"tag-r":"tag-g");
 }
 var dailySw=bindSwitch("#dailySw",true,function(v){toast(v?"当日统计已开启，保存播报设置后生效":"当日统计已关闭，保存播报设置后生效")});
-var bcCfg={guildId:"fer",channelId:"online-watch",roleIds:[],mode:"refresh",refreshMin:5,newMin:60,lastBroadcast:Date.now()-4*60000,cardId:"msg-8f3ka2"};
+var bcCfg={guildId:"",channelId:"",roleIds:[],mode:"refresh",refreshMin:5,newMin:60,lastBroadcast:null,cardId:""};
 function renderBc(){
   var g=guildOf(bcCfg.guildId);
   fillSelect($("#bcGuild"),guildOptions(),bcCfg.guildId);
@@ -2868,7 +2735,7 @@ function renderBc(){
 }
 $("#bcGuild").addEventListener("change",function(){
   bcCfg.guildId=this.value;var g=guildOf(bcCfg.guildId);
-  bcCfg.channelId=g.channels[0].id;bcCfg.roleIds=[];bcCfg.cardId="";bcCfg.lastBroadcast=null;renderBc();
+  bcCfg.channelId=(g.channels[0]||{}).id||"";bcCfg.roleIds=[];bcCfg.cardId="";bcCfg.lastBroadcast=null;renderBc();
   toast("播报服务器已切换，旧状态卡 ID 与上次播报时间已清");
 });
 $("#bcChannel").addEventListener("change",function(){
@@ -2883,23 +2750,15 @@ $("#nowRolesBtn").addEventListener("click",function(){
 $$("#bcModeSeg [data-mode]").forEach(function(b){b.addEventListener("click",function(){bcCfg.mode=b.dataset.mode;renderBc()})});
 $("#bcRefreshMin").addEventListener("change",function(){bcCfg.refreshMin=Math.max(1,Math.min(1440,+this.value||5));renderBc()});
 $("#bcNewMin").addEventListener("change",function(){bcCfg.newMin=Math.max(1,Math.min(1440,+this.value||60));renderBc()});
-$("#bcSave").addEventListener("click",function(){
-  if(!bcCfg.lastBroadcast)bcCfg.lastBroadcast=Date.now();
-  if(!bcCfg.cardId)bcCfg.cardId="msg-"+Math.random().toString(36).slice(2,8);
-  renderBc();toast("播报设置已保存，后台 15 秒内生效（预览演示）");
-});
-$("#bcSendNow").addEventListener("click",function(){
-  bcCfg.lastBroadcast=Date.now();
-  if(bcCfg.mode==="new"||!bcCfg.cardId)bcCfg.cardId="msg-"+Math.random().toString(36).slice(2,8);
-  renderBc();renderPlayers();toast("状态卡已下发到 # "+channelOf(guildOf(bcCfg.guildId),bcCfg.channelId).name+"（预览演示）");
-});
+$("#bcSave").addEventListener("click",function(){renderBc();toast("播报设置已保存到本地，尚未连接服务器，未生效")});
+$("#bcSendNow").addEventListener("click",function(){toast("尚未连接服务器，不能发送状态卡")});
 function newBridgeKey(){
   var chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",out="";
   if(window.crypto&&crypto.getRandomValues){var buf=new Uint32Array(40);crypto.getRandomValues(buf);for(var i=0;i<40;i++)out+=chars[buf[i]%62]}
   else for(var j=0;j<40;j++)out+=chars[Math.floor(Math.random()*62)];
   return out;
 }
-var bridgeKey=newBridgeKey(),keyShown=false;
+var bridgeKey="",keyShown=false;
 function renderKey(){
   $("#keyText").textContent=bridgeKey?(keyShown?bridgeKey:bridgeKey.slice(0,4)+"••••••••••••••••"+bridgeKey.slice(-4)):"尚未生成";
   $("#keyToggle").textContent=keyShown?"隐藏":"显示";
@@ -2922,22 +2781,17 @@ $("#keyBox").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===
 $("#keyRegen").addEventListener("click",function(){
   confirmModal("生成新密钥","生成后旧密钥立即失效，必须同步 server.cfg 并重启资源才生效。确定生成？","生成新密钥",function(){
     bridgeKey=newBridgeKey();
-    keyShown=false;renderKey();toast("新密钥已生成，请同步 server.cfg（预览演示）");
+    keyShown=false;renderKey();toast("新密钥已生成，请同步 server.cfg");
   });
 });
-var syncVer=1798752644,syncApplied=1798752644,botBeatAt=Date.now()-20000;
-var botEvents=[
- {at:Date.now()-120000,kind:"简报",text:"每日勤务简报已发送",ok:true},
- {at:Date.now()-600000,kind:"白名单",text:"示例申请人 · 吴承泽 已通过并上组",ok:true},
- {at:Date.now()-1500000,kind:"同步",text:"设置版本已应用",ok:true}
-];
+var syncVer=null,syncApplied=null,botBeatAt=null;
+var botEvents=[];
 function renderSync(){
-  $("#syncVer").textContent="面板 v"+syncVer+" · 服务器已应用 v"+syncApplied;
-  var aligned=syncVer===syncApplied;
-  $("#syncState").innerHTML=aligned?'<span class="tag tag-g">双向已对齐</span>':'<span class="tag tag-a">等待拉取 / 待回传</span>';
-  $("#botBeat").textContent="在线 · 最后活跃 "+fmtClock(botBeatAt);
+  $("#syncVer").textContent=syncVer?"面板 v"+syncVer+" · 服务器已应用 v"+(syncApplied||"—"):"暂无同步记录";
+  $("#syncState").innerHTML=syncVer&&syncVer===syncApplied?'<span class="tag tag-g">双向已对齐</span>':'<span class="tag">尚未对接</span>';
+  $("#botBeat").textContent=botBeatAt?"在线 · 最后活跃 "+fmtClock(botBeatAt):"暂无心跳";
 }
-/* 按 linkRates 当前值渲染全页频率文案：服务器报回多少就显示多少 */
+ /* 按 linkRates 当前值渲染全页频率文案：服务器报回多少就显示多少 */
 function renderLinkRates(){
   var r=linkRates;
   var set=function(id,txt){var el=$(id);if(el)el.textContent=txt};
@@ -2968,7 +2822,7 @@ function applyLinkRates(pull,push){
 $$("[data-rate-preset]").forEach(function(b){b.addEventListener("click",function(){
   var p=b.dataset.ratePreset.split(",");
   applyLinkRates(+p[0],+p[1]);
-  toast("当前频率已切换为 "+linkRates.pull+" 秒拉 · "+linkRates.push+" 秒回，主页已按新值显示（预览模拟服务器回传）");
+  toast("当前频率已切换为 "+linkRates.pull+" 秒拉 · "+linkRates.push+" 秒回，主页已按新值显示");
 })});
 [["#pullSec","pull"],["#pushSec","push"]].forEach(function(pair){
   var inp=$(pair[0]);if(!inp)return;
@@ -2979,21 +2833,16 @@ $$("[data-rate-preset]").forEach(function(b){b.addEventListener("click",function
   inp.addEventListener("change",function(){inp.value=linkRates[pair[1]];renderLinkRates()});
 });
 renderLinkRates();
-$("#syncNow").addEventListener("click",function(){
-  syncVer=Math.floor(Date.now()/1000);renderSync();toast("正在同步设置到 Talk 私密同步频道…");
-  setTimeout(function(){syncApplied=syncVer;botBeatAt=Date.now();renderSync();toast("设置已同步，机器人已应用新版本（预览演示）")},1600);
-});
-$("#botStatusBtn").addEventListener("click",function(){
-  botBeatAt=Date.now();renderSync();toast("机器人状态已刷新：心跳正常");
-});
+$("#syncNow").addEventListener("click",function(){toast("尚未连接服务器，不能同步设置")});
+$("#botStatusBtn").addEventListener("click",function(){renderSync();toast("尚未连接服务器，暂无机器人状态")});
 $("#botDetailBtn").addEventListener("click",function(){
   var b=openModal("双向同步 · 机器人回传","当前 "+linkRates.pull+" 秒拉 · "+linkRates.push+" 秒回，非毫秒级。凭据不进同步内容。",
-    '<div class="kv"><span>设置版本对齐</span><b>面板 v'+syncVer+" · 服务器已应用 v"+syncApplied+" · "+(syncVer===syncApplied?"已对齐":"等待拉取")+"</b></div>"
-    +'<div class="kv"><span>机器人心跳</span><b>在线 · 最后活跃 '+fmtClock(botBeatAt)+"</b></div>"
-    +'<div class="kv"><span>最近简报</span><b>每日勤务简报 · 已发送</b></div>'
-    +'<div class="kv"><span>最近白名单审核</span><b>示例申请人 · 吴承泽 已处理</b></div>'
+    '<div class="kv"><span>设置版本对齐</span><b>'+(syncVer?"面板 v"+syncVer+" · 服务器已应用 v"+(syncApplied||"—"):"暂无同步记录")+"</b></div>"
+    +'<div class="kv"><span>机器人心跳</span><b>'+(botBeatAt?"在线 · 最后活跃 "+fmtClock(botBeatAt):"暂无心跳")+"</b></div>"
+    +'<div class="kv"><span>最近简报</span><b>暂无记录</b></div>'
+    +'<div class="kv"><span>最近白名单审核</span><b>暂无记录</b></div>'
     +'<label class="fl">机器人动态（服务器回传，去重同步）</label>'
-    +botEvents.map(function(e){return '<div class="rec-row"><span class="tl-dot" style="background:'+(e.ok?"var(--green)":"var(--red)")+'"></span><div><b>'+esc(e.kind)+"</b><p>"+fmtDay(e.at)+" · "+esc(e.text)+'</p></div><span class="tag '+(e.ok?"tag-g":"tag-r")+'">'+(e.ok?"成功":"失败")+"</span></div>"}).join("")
+    +(botEvents.length?botEvents.map(function(e){return '<div class="rec-row"><span class="tl-dot" style="background:'+(e.ok?"var(--green)":"var(--red)")+'"></span><div><b>'+esc(e.kind)+"</b><p>"+fmtDay(e.at)+" · "+esc(e.text)+'</p></div><span class="tag '+(e.ok?"tag-g":"tag-r")+'">'+(e.ok?"成功":"失败")+"</span></div>"}).join(""):'<p class="desc" style="padding:14px 4px">暂无动态</p>')
     +'<div class="gm-foot"><button class="btn btn-p" id="botClose">知道了</button></div>',true);
   b.querySelector("#botClose").addEventListener("click",closeModal);
 });
@@ -3005,12 +2854,12 @@ function syncAlertSelects(guildId,channelId){
 }
 $("#alertGuild").addEventListener("change",function(){
   var g=this.value?guildOf(this.value):guildOf(talkChannel.guildId);
-  fillSelect($("#alertChannel"),channelOptions(g),this.value?g.channels[0].id:talkChannel.channelId);
+  fillSelect($("#alertChannel"),channelOptions(g),this.value?(g.channels[0]||{}).id||"":talkChannel.channelId);
 });
 $("#staleSave").addEventListener("click",function(){
   var mins=+$("#staleMin").value;
   if(!(mins>=2&&mins<=120)){toast("阈值要在 2–120 分钟之间");return}
-  toast("告警设置已保存：名单超过 "+mins+" 分钟没更新提醒一次（预览演示）");
+  toast("告警设置已保存到本地，尚未连接服务器，未生效");
 });
 $("#staleReset").addEventListener("click",function(){syncAlertSelects("","");toast("已改回私密同步频道")});
 renderPlayers();renderBc();renderKey();renderSync();syncAlertSelects("","");tickOnlineMeta();
@@ -3144,24 +2993,18 @@ setInterval(function(){
     box.insertBefore(d,box.firstChild);
     while(box.children.length>3)box.removeChild(box.lastChild);
   }
-  function scanFeed(at){pushFeed("#liveFeed","<b>白名单扫描</b>完成 · "+waitCount()+" 条待人工","var(--amber)",at)}
-  function onlineFeed(at){pushFeed("#liveFeed","<b>在线名单</b>同步 · 当前 "+players.length+" 人在线","var(--mint)",at)}
-  onlineFeed(Date.now()-37000);scanFeed(Date.now()-19000);onlineFeed(Date.now()-7000);
-  pushFeed("#srvFeed","<b>心跳回传</b>到达 · 机器人在线","var(--mint)",Date.now()-28000);
-  pushFeed("#srvFeed","<b>设置下发</b>已被机器人拉取 · 双向已对齐","#8fc2ff",Date.now()-18000);
-  pushFeed("#srvFeed","<b>心跳回传</b>到达 · 机器人在线","var(--mint)",Date.now()-8000);
+  function scanFeed(at){var f=$("#liveFeed");if(f&&f.querySelector("p"))f.innerHTML="";pushFeed("#liveFeed","<b>白名单扫描</b>完成 · "+waitCount()+" 条待人工","var(--amber)",at)}
+  function onlineFeed(at){var f=$("#liveFeed");if(f&&f.querySelector("p"))f.innerHTML="";pushFeed("#liveFeed","<b>在线名单</b>同步 · 当前 "+players.length+" 人在线","var(--mint)",at)}
+  $("#liveFeed").innerHTML='<p class="desc" style="padding:10px 4px">暂无刷新记录</p>';
+  $("#srvFeed").innerHTML='<p class="desc" style="padding:10px 4px">暂无对接记录</p>';
   var prevScan=scanLeft,prevOnline=onlineLeft,lastSecKey="";
-  $("#liveLastRefresh").textContent=fmtClock(Date.now());
-  $("#liveLastTalk").textContent=fmtClock(Date.now());
+  $("#liveLastRefresh").textContent="—";
+  $("#liveLastTalk").textContent="—";
   var downFlash=0,upFlash=0,lastT=Date.now();
   function arrive(nodeId,cycle,kind){
     var n=$(nodeId);
     if(n){n.classList.remove("squash");void n.offsetWidth;n.classList.add("squash")}
-    $("#liveLastTalk").textContent=fmtClock(Date.now());
-    if(kind==="down")pushFeed("#srvFeed","<b>设置下发</b>已被机器人拉取 · "+(syncVer===syncApplied?"双向已对齐":"新设置已送达"),"#8fc2ff");
-    else if(kind==="up")pushFeed("#srvFeed","<b>心跳回传</b>到达 · 机器人在线","var(--mint)");
-    /* 完成提示时长随频率缩放：1 秒回传时不占满整轮 */
-    return Date.now()+Math.min(1800,Math.max(350,cycle*450));
+    return 0;
   }
   function cdText(el,left,flashUntil){
     if(Date.now()<flashUntil){
@@ -3183,7 +3026,7 @@ setInterval(function(){
     cdText($("#liveDownCd"),linkDownLeft,downFlash);
     cdText($("#liveUpCd"),linkUpLeft,upFlash);
     var tag=$("#liveSyncTag"),aligned=syncVer===syncApplied;
-    tag.textContent=aligned?"双向已对齐":"等待服务器拉取…";
+    tag.textContent=syncVer?(aligned?"双向已对齐":"等待服务器拉取…"):"尚未对接";
     tag.classList.toggle("warn",!aligned);
     var secKey=scanLeft+"|"+onlineLeft;
     if(secKey===lastSecKey)return;lastSecKey=secKey;
@@ -3239,7 +3082,28 @@ document.addEventListener("pointerdown",function(e){
   document.addEventListener("click",function(){setTimeout(checkStuck,60)});
   checkStuck();
 })();
-window.__kkBridge={getBridgeKey:function(){return bridgeKey},applyLinkRates:applyLinkRates};
+window.__kkBridge={getBridgeKey:function(){return bridgeKey},applyLinkRates:applyLinkRates,
+applyReal:function(d){
+ if(d.directory&&d.directory.length){DIRECTORY=d.directory;talkGuild=d.talk?d.talk.guildId:DIRECTORY[0].id;talkChannel=d.talk?d.talk.channelId:"";
+  if(!guildById(sendGuild))sendGuild=DIRECTORY[0].id;var g=guildById(sendGuild);if(g&&g.channels[0])sendChannel=g.channels[0].id;}
+ if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;players=(o.players||[]).map(function(p){return{name:p.name||p.role_name||"未知角色",dept:p.job||p.dept||"",rank:p.rank||"",duty:!!p.duty,loginMin:p.online_min||p.login_min||0,color:"#22c98d"}});}
+ if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind,text:e.text,ok:e.ok!==false}});
+  wlRecords=(st.wl_records||[]).map(function(r){return{name:r.name,username:r.username,code:r.code||"",role:r.role,at:(r.at||0)*1000,status:r.status==="passed"?"pass":r.status==="rejected"?"reject":r.status==="history"?"wait":"wait",detail:r.detail||""}});
+  if(st.bot){var bs=document.getElementById("botState");if(bs)bs.textContent=st.bot.online?"机器人在线":"机器人离线";}
+ }
+ if(d.config){var c=d.config;if(c.briefing){if(c.briefing.tasks&&c.briefing.tasks.length)briefTasks=c.briefing.tasks;zones=c.briefing.zones||zones;
+   if(c.briefing.online_broadcast){var bc=c.briefing.online_broadcast;bcCfg.guildId=bc.guildId||"";bcCfg.channelId=bc.channelId||"";bcCfg.mode=bc.mode||"refresh";bcCfg.refreshMin=bc.refreshMin||5;bcCfg.newMin=bc.newMin||60;}}
+  if(c.whitelist){var w=c.whitelist;wlCfg={enabled:!!w.enabled,guildId:w.guildId||"",channelId:w.channelId||"",roleIds:w.roleIds||[],fallbackRoleId:w.fallbackRoleId||"",labels:w.labels||wlCfg.labels,passEmoji:w.passEmoji||"✅",rejectEmoji:w.rejectEmoji||"❌",review:!!w.review,testMode:!!w.testMode,txUrl:wlCfg.txUrl,txTested:wlCfg.txTested};}
+  if(c.talk_channel_id)talkChannel=c.talk_channel_id;}
+ [initSendSelects,syncTaskUI,renderBriefPreview,renderZones,renderTaskList,renderRecs,renderPlayers,renderBc,renderLive,syncWlSelects,renderWlFormat,renderPreview].forEach(function(f){try{f()}catch(e){}});
+},
+getPublish:function(){return{briefing:{tasks:briefTasks,zones:zones,online_broadcast:{guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds||[],mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:true}},
+ whitelist:{enabled:wlCfg.enabled,guildId:wlCfg.guildId,channelId:wlCfg.channelId,roleIds:wlCfg.roleIds,fallbackRoleId:wlCfg.fallbackRoleId,labels:wlCfg.labels,passEmoji:wlCfg.passEmoji,rejectEmoji:wlCfg.rejectEmoji,review:wlCfg.review,testMode:wlCfg.testMode},
+ talk:{guildId:talkGuild,channelId:talkChannel}}},
+getSend:function(){return{guildId:sendGuild,channelId:sendChannel,title:draft.title,body:draft.body,footer:draft.footer,color:draft.color,atAll:draft.atAll}},
+briefPreviewText:function(){var el=document.querySelector("#briefPreview .embed");return el?el.innerText:""},
+briefTarget:function(){var t=briefTasks[0]||{};return{guildId:t.guildId,channelId:t.channelId,roleId:t.roleId}},
+toast:toast};
 })();
 </script>
 <script src="./desktop-adapter.js"></script>

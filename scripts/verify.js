@@ -16,3 +16,20 @@ const adapter=fs.readFileSync(path.join(root,'renderer/desktop-adapter.js'),'utf
 if(adapter.includes("copyText(t.textContent")){console.error('key copy must not copy masked text');process.exit(1)}
 if(!adapter.includes('downloadUpdate')||!adapter.includes('installUpdate')){console.error('update wiring missing');process.exit(1)}
 console.log('verify extra ok',extra.length);
+// 防回归：简报翻牌 tick 类不得被主页刻度条 .tick 样式压扁；右边说明不得截断
+if(/(^|\n)\.tick\{/.test(html)){console.error('bare .tick conflicts with flip tick');process.exit(1)}
+if(!html.includes('.ticks .tick{')){console.error('ticks scope missing');process.exit(1)}
+if(!html.includes('flex:1 1 230px;min-width:0')){console.error('brief note wrap fix missing');process.exit(1)}
+console.log('verify brief flip/wrap ok');
+
+// 防回归：不得带示例/演示数据；更新源必须内置公开只读
+const banned=['示例申请人','示例角色','预览数据','v0.2.0','Kevin Jones','Jack Talia','Ande Smith','Kree Freeman','42ms'];
+const hit=banned.filter(k=>html.includes(k));
+if(hit.length){console.error('demo data present',hit);process.exit(1)}
+const main=fs.readFileSync(path.join(root,'src/main.js'),'utf8');
+if(!main.includes("setFeedURL")||!main.includes("eosawiki-kkbotpro-desktop")){console.error('update feed missing');process.exit(1)}
+console.log('verify no-demo + update feed ok');
+
+const motions=['badgeFloat','blink','blip','bob','dashFlow','eqb','feedIn','feedPing','feedPingB','flipIn','iconPop','nodeSquash','numDown','numShake','numUp','onesFlip','packetBack','packetGo','pageIn','pageInBack','ping','ping2','pop','popOut','recIn','recLoop','rippleGo','rise','rollIn','rollOut','rot','rowIn','sheen','sweep','tickWave'];
+for(const m of motions){ if(!html.includes('@keyframes '+m)) throw new Error('missing motion '+m); }
+console.log('verify motion list ok', motions.length);
