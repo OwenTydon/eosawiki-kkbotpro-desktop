@@ -154,3 +154,6 @@ for(const k of ['kkLoginFreeze','Date.now()-p.loginAt','fmtClock(p.loginAt)','lo
   if(!html.includes(k)){console.error('login time fixed missing',k);process.exit(1)}}
 if(html.includes('fmtClock(Date.now()-p.loginMin*60000)')){console.error('login time drifting back');process.exit(1)}
 console.log('verify login time fixed ok');
+
+if((client.match(/async uploadImage/g)||[]).length!==1||(main.match(/kook:uploadImage/g)||[]).length!==1){console.error('uploadImage duplicate');process.exit(1)}
+console.log('verify uploadImage single ok');

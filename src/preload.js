@@ -20,7 +20,6 @@ contextBridge.exposeInMainWorld('kkDesktop', {
   kookTalk: ch => ipcRenderer.invoke('kook:talk', ch),
   kookPublishConfig: (cfg, ch, msgId) => ipcRenderer.invoke('kook:publishConfig', cfg, ch, msgId),
   kookUploadImage: (dataUrl, name) => ipcRenderer.invoke('kook:uploadImage', dataUrl, name),
-  kookUploadImage: (dataUrl, name) => ipcRenderer.invoke('kook:uploadImage', dataUrl, name),
   kookCommand: (cmd, ch) => ipcRenderer.invoke('kook:command', cmd, ch),
   onKookEvent: cb => ipcRenderer.on('kook:event', (_e, data) => cb(data))
 });
