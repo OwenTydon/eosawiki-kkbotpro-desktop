@@ -56,3 +56,7 @@ console.log('verify update notes segmented + silent install ok');
 // 防回归：talkGuild 必须先声明再赋值
 if(!html.includes('var talkGuild=""')){console.error('talkGuild declared missing');process.exit(1)}
 console.log('verify talkGuild declared ok');
+
+// 防回归：令牌卡可缩小到顶栏提醒按钮，展开/缩小动效与按钮动效齐全
+if(!adapter.includes('kkTokenMin')||!adapter.includes('kkTokenRemind')||!adapter.includes('kk-minimizing')||!adapter.includes('kkTokenExpand')){console.error('token minimize missing');process.exit(1)}
+console.log('verify token minimize ok');

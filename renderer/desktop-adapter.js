@@ -159,16 +159,69 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
   if (!window.kkDesktop || !window.kkDesktop.kookStatus) return;
   var cfgMsgId = '', talkChannel = '1221692995255066', refreshing = false, pending = false, connected = false;
   function toast(m) { if (window.__kkBridge && window.__kkBridge.toast) window.__kkBridge.toast(m); }
+
+  // 令牌卡片动效：展开/缩小到顶栏提醒按钮 + 按钮动效
+  (function(){ if(document.getElementById('kkTokenStyle'))return; var st=document.createElement('style'); st.id='kkTokenStyle'; st.textContent=
+  '#kkTokenBar{position:fixed;left:50%;bottom:24px;z-index:9999;width:min(560px,94vw);transform:translateX(-50%);transform-origin:50% 100%;background:linear-gradient(160deg,rgba(24,34,49,.98),rgba(13,18,24,.98));border:1px solid rgba(34,201,141,.5);border-radius:20px;padding:18px 20px 16px;box-shadow:0 28px 70px rgba(0,0,0,.6),0 0 0 1px rgba(34,201,141,.12),inset 0 1px 0 rgba(255,255,255,.08);color:#e8f2ec;font-size:13.5px;animation:kkTokenIn .55s cubic-bezier(.34,1.4,.5,1) both}'
+  +'@keyframes kkTokenIn{from{opacity:0;transform:translateX(-50%) translateY(34px) scale(.92)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}'
+  +'#kkTokenBar.kk-minimizing{transition:transform .5s cubic-bezier(.5,-0.1,.3,1),opacity .42s ease;transform:translateX(18vw) translateY(calc(-100vh + 120px)) scale(.12);opacity:0;pointer-events:none}'
+  +'#kkTokenBar.kk-expanding{animation:kkTokenExpand .6s cubic-bezier(.34,1.45,.5,1) both}'
+  +'@keyframes kkTokenExpand{0%{opacity:0;transform:translateX(18vw) translateY(calc(-100vh + 120px)) scale(.12)}60%{opacity:1;transform:translateX(-50%) translateY(-8px) scale(1.02)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}'
+  +'.kk-token-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}'
+  +'.kk-token-ic{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#7fe7c4,#15a873);color:#04150d;font-weight:900;box-shadow:0 10px 22px rgba(34,201,141,.4);animation:bob 2.4s ease-in-out infinite}'
+  +'.kk-token-title{font-size:15.5px;font-weight:900;letter-spacing:.01em}'
+  +'.kk-token-sub{font-size:12px;color:#9db0c4;line-height:1.6;margin-bottom:12px}'
+  +'#kkTokenMin{margin-left:auto;flex:none;width:34px;height:34px;min-height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#cfe0ef;font-size:16px;line-height:1;cursor:pointer;transition:transform .35s cubic-bezier(.34,1.6,.5,1),background .25s,color .25s,box-shadow .3s}'
+  +'#kkTokenMin:hover{transform:translateY(2px) scale(1.1);background:rgba(34,201,141,.22);color:#7fe7c4;box-shadow:0 8px 18px rgba(34,201,141,.3)}'
+  +'#kkTokenMin:active{transform:scale(.88)}'
+  +'.kk-token-row{display:flex;gap:9px;flex-wrap:wrap}'
+  +'#kkTokenIn{flex:1 1 240px;padding:11px 13px;border-radius:12px;border:1px solid #2a3a33;background:#0a0f13;color:#fff;font-size:13.5px;transition:border-color .25s,box-shadow .3s,transform .3s}'
+  +'#kkTokenIn:focus{outline:none;border-color:#22c98d;box-shadow:0 0 0 3px rgba(34,201,141,.22),0 10px 24px rgba(0,0,0,.35);transform:translateY(-1px)}'
+  +'#kkTokenOk{position:relative;overflow:hidden;flex:none;padding:11px 18px;border-radius:12px;border:0;background:linear-gradient(145deg,#7fe7c4,#15a873);color:#04150d;font-weight:900;font-size:13.5px;cursor:pointer;box-shadow:0 12px 26px rgba(34,201,141,.35);transition:transform .3s cubic-bezier(.34,1.5,.5,1),box-shadow .3s,filter .25s}'
+  +'#kkTokenOk::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.45) 50%,transparent 62%);background-size:250% 100%;animation:sheen 3s ease-in-out infinite;pointer-events:none}'
+  +'#kkTokenOk:hover:not(:disabled){transform:translateY(-2px) scale(1.03);box-shadow:0 18px 34px rgba(34,201,141,.5);filter:brightness(1.06)}'
+  +'#kkTokenOk:active:not(:disabled){transform:scale(.94)}'
+  +'#kkTokenOk:disabled{opacity:.75;cursor:wait;transform:scale(.98)}'
+  +'#kkTokenErr{display:none;margin-top:11px;padding:10px 12px;border-radius:11px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);color:#ff9d9d;line-height:1.65;animation:kkTokenIn .4s cubic-bezier(.34,1.4,.5,1) both}'
+  +'#kkTokenRemind{display:none;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:rgba(255,180,84,.16);border:1px solid rgba(255,180,84,.55);color:#ffb454;font-size:12.5px;font-weight:800;cursor:pointer;position:relative;transition:transform .3s cubic-bezier(.34,1.5,.5,1),background .25s,box-shadow .3s;animation:kkRemindIn .5s cubic-bezier(.34,1.5,.5,1) both}'
+  +'@keyframes kkRemindIn{from{opacity:0;transform:scale(.6) translateY(-8px)}to{opacity:1;transform:none}}'
+  +'#kkTokenRemind:hover{transform:translateY(-1px) scale(1.05);background:rgba(255,180,84,.28);box-shadow:0 10px 24px rgba(255,180,84,.35)}'
+  +'#kkTokenRemind:active{transform:scale(.92)}'
+  +'#kkTokenRemind .kk-dot{width:8px;height:8px;border-radius:50%;background:#ffb454;box-shadow:0 0 0 0 rgba(255,180,84,.6);animation:ping 1.6s infinite}'
+  +'#kkTokenRemind.on{display:inline-flex}'
+  ; document.head.appendChild(st); })();
+  function tokenRemind(show) {
+    var btn = document.getElementById('kkTokenRemind');
+    if (!btn) {
+      btn = document.createElement('button'); btn.id = 'kkTokenRemind'; btn.type = 'button';
+      btn.title = '尚未连接服务器，点开粘贴机器人令牌';
+      btn.innerHTML = '<span class="kk-dot"></span><span>连接服务器</span>';
+      btn.onclick = function () {
+        btn.classList.remove('on');
+        var bar = tokenBar('');
+        bar.style.display = ''; bar.classList.remove('kk-minimizing');
+        bar.classList.remove('kk-expanding'); void bar.offsetWidth; bar.classList.add('kk-expanding');
+        var input = document.getElementById('kkTokenIn'); if (input) setTimeout(function(){ input.focus(); }, 350);
+      };
+      var anchor = document.getElementById('checkBtn');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(btn, anchor);
+      else document.body.appendChild(btn);
+    }
+    btn.classList.toggle('on', !!show);
+    return btn;
+  }
+
   function tokenBar(errMsg) {
     var bar = document.getElementById('kkTokenBar');
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'kkTokenBar';
-      bar.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:min(920px,94vw);background:rgba(13,18,24,.97);border:1px solid rgba(34,201,141,.45);border-radius:14px;padding:12px 14px;box-shadow:0 18px 44px rgba(0,0,0,.5);color:#e8f2ec;font-size:13px';
-      bar.innerHTML = '<span>首次连接：粘贴机器人令牌（只加密存本机）</span>' +
-        '<input id="kkTokenIn" type="password" placeholder="机器人 Token" style="width:260px;padding:8px 10px;border-radius:9px;border:1px solid #2a3a33;background:#0a0f13;color:#fff">' +
-        '<button id="kkTokenOk" style="padding:8px 14px;border-radius:9px;border:0;background:#22c98d;color:#06281b;font-weight:700;cursor:pointer">连接真实服务器</button>' +
-        '<div id="kkTokenErr" style="display:none;width:100%;color:#ff9d9d;line-height:1.5"></div>';
+      bar.innerHTML = '<div class="kk-token-head"><span class="kk-token-ic">K</span><span class="kk-token-title">首次连接真实服务器</span>' +
+        '<button id="kkTokenMin" type="button" title="缩小到顶栏" aria-label="缩小到顶栏">⌄</button></div>' +
+        '<p class="kk-token-sub">粘贴机器人令牌（只加密存本机，不进仓库）。不想现在填，点右上角缩小到顶栏，顶栏「连接服务器」按钮随时点开。</p>' +
+        '<div class="kk-token-row"><input id="kkTokenIn" type="password" placeholder="机器人 Token">' +
+        '<button id="kkTokenOk" type="button">连接真实服务器</button></div>' +
+        '<div id="kkTokenErr"></div>';
       document.body.appendChild(bar);
       var submit = async function () {
         var input = document.getElementById('kkTokenIn'), btn = document.getElementById('kkTokenOk');
@@ -179,7 +232,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
           var r = await window.kkDesktop.kookSetToken(v); // 主进程先验证令牌+服务器数，成功才保存
           btn.textContent = '连接服务器中…';
           var ok = await connect();
-          if (ok) { bar.remove(); toast('已连接真实服务器：' + (r.guildCount || '') + ' 个服务器 · 长连接秒级同步'); }
+          if (ok) { bar.remove(); var rb2 = document.getElementById('kkTokenRemind'); if (rb2) rb2.remove(); toast('已连接真实服务器：' + (r.guildCount || '') + ' 个服务器 · 长连接秒级同步'); }
           else { btn.disabled = false; btn.textContent = '重新连接'; }
         } catch (e) {
           btn.disabled = false; btn.textContent = '连接真实服务器';
@@ -188,7 +241,12 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
       };
       document.getElementById('kkTokenOk').onclick = submit;
       document.getElementById('kkTokenIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+      document.getElementById('kkTokenMin').onclick = function () {
+        bar.classList.remove('kk-expanding'); void bar.offsetWidth; bar.classList.add('kk-minimizing');
+        setTimeout(function () { bar.style.display = 'none'; bar.classList.remove('kk-minimizing'); tokenRemind(true); }, 480);
+      };
     }
+    if (errMsg && bar.style.display === 'none') { tokenRemind(false); bar.style.display = ''; bar.classList.remove('kk-expanding'); void bar.offsetWidth; bar.classList.add('kk-expanding'); }
     var err = document.getElementById('kkTokenErr');
     if (err) { err.textContent = errMsg || ''; err.style.display = errMsg ? 'block' : 'none'; }
     return bar;
@@ -212,7 +270,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
       connected = true;
       if (window.__kkBridge) window.__kkBridge.applyReal({ directory: dir, talk: { guildId: '5838815943523915', channelId: talkChannel } });
       await refreshTalk();
-      var bar = document.getElementById('kkTokenBar'); if (bar) bar.remove();
+      var bar = document.getElementById('kkTokenBar'); if (bar) bar.remove(); var rb = document.getElementById('kkTokenRemind'); if (rb) rb.remove();
       toast('已连接真实服务器：' + dir.length + ' 个服务器 · 长连接秒级同步');
       return true;
     } catch (e) {
