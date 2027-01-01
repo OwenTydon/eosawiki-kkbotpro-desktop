@@ -3333,6 +3333,9 @@ briefPreviewText:function(){var el=document.querySelector("#briefPreview .embed"
 briefTarget:function(){var t=briefTasks[0]||{};return{guildId:t.guildId,channelId:t.channelId,roleId:t.roleId}},
 addCmdRecord:function(o){return kkCmdAdd({id:o.id,kind:o.kind,at:o.at||Date.now(),target:kkCmdTarget(o.guildId,o.channelId),title:o.title||kkCmdLabels[o.kind]||"指令"})},
 failCmdRecord:function(id,reason){kkCmdFail(id,reason)},
+clearSendDraft:function(){/* 发送下发成功后不保留草稿：清标题/正文/页脚/表格/@全体，保留目标服务器频道与消息类型；校验拦截或下发失败不调用，内容保留 */
+ draft.title="";draft.segments=[{text:"",imageId:null,pos:"right"}];draft.footer="";draft.atAll=false;draft.table=defaultTable();
+ applyDraftToUI();var n=document.getElementById("draftNote");if(n)n.textContent="已发送，草稿已清空 · 发送记录在右侧保留";},
 toast:toast};
 })();
 </script>
