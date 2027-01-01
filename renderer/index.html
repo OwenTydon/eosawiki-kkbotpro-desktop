@@ -2746,7 +2746,12 @@ syncTaskUI();renderBriefRecords();tickBrief();setInterval(tickBrief,1000);
 var wlCfg={enabled:false,testMode:false,guildId:"",channelId:"",authRoles:[],fallbackRole:"",txUrl:"",txUser:"",txTested:false};
 var wlRecords=[];
 var stTag={wait:'<span class="tag tag-a">待人工</span>',pass:'<span class="tag tag-g">已通过</span>',rej:'<span class="tag tag-r">已拒绝</span>',test:'<span class="tag tag-b">测试记录</span>',fail:'<span class="tag tag-r">处理失败</span>',hist:'<span class="tag">历史记录</span>',unknown:'<span class="tag">状态未知</span>'};
-var curFilter="all",wlBaseline=null,reviewOn=false;
+var curFilter="all",reviewOn=false;
+/* 硬基线持久化：点「从现在开始」后基线时间存本机并随白名单配置下发服务器，
+   刷新/重启/服务器同步回来的基线前记录一律过滤，不再复现 */
+var wlBaseline=(function(){try{var v=Number(localStorage.getItem("kkWlBaselineV1")||0);return v>0?v:null}catch(e){return null}})();
+function wlBaselinePersist(){try{if(wlBaseline)localStorage.setItem("kkWlBaselineV1",String(wlBaseline))}catch(e){}}
+function wlAfterBaseline(atMs){return !wlBaseline||(atMs&&atMs>wlBaseline)}
 /* 方案一最新版：纵向匀速不停循环。同一份记录渲染两组首尾相接，轨道平移 -50% 无缝回到起点；
    时长按内容高度换算（约 30px/秒），条数变多变少速度都不变；一屏放得下就不循环 */
 var recLoopH=0;
@@ -2764,7 +2769,7 @@ function syncRecLoop(){
 }
 function renderRecs(){
   var q=($("#recSearch").value||"").trim();
-  var list=wlRecords.filter(function(r){return(curFilter==="all"||r.st===curFilter)&&(!q||((r.name||"")+(r.code||"")+(r.role||"")).indexOf(q)>-1)});
+  var list=wlRecords.filter(function(r){return wlAfterBaseline(r.atMs)&&(curFilter==="all"||r.st===curFilter)&&(!q||((r.name||"")+(r.code||"")+(r.role||"")).indexOf(q)>-1)});
   var rows=list.map(function(r){
     var name=r.name||"未知申请人";
     return '<div class="rec"><span class="ava" style="background:'+(r.color||"#22c98d")+'">'+esc(name.slice(-2))+'</span><div><b>'+esc(name)+'</b> <span style="color:var(--faint);font-size:12px">识别码 '+esc(r.code||"未填")+"</span><p>申请 "+esc(r.role||"未填身份组")+" · "+esc(r.time||"时间未知")+(r.note?" · "+esc(r.note):"")+"</p></div>"+(stTag[r.st]||stTag.unknown)+"</div>";
@@ -2773,12 +2778,13 @@ function renderRecs(){
     ?'<div class="rec-track"><div class="rec-group">'+rows+'</div><div class="rec-group" aria-hidden="true">'+rows+"</div></div>"
     :'<p class="desc" style="padding:18px 4px">没有符合条件的记录，换个筛选或搜索词试试。</p>';
   recLoopH=0;syncRecLoop();
-  var wait=wlRecords.filter(function(r){return r.st==="wait"}).length;
-  $("#recCount").textContent="共 "+wlRecords.length+" 条";
+  var visRecs=wlRecords.filter(function(r){return wlAfterBaseline(r.atMs)});
+  var wait=visRecs.filter(function(r){return r.st==="wait"}).length;
+  $("#recCount").textContent="共 "+visRecs.length+" 条";
   $("#navWhite").textContent=wait+" 待人工";
-  var pass=wlRecords.filter(function(r){return r.st==="pass"}).length,
-      rej=wlRecords.filter(function(r){return r.st==="rej"}).length,
-      total=Math.max(1,wlRecords.length);
+  var pass=visRecs.filter(function(r){return r.st==="pass"}).length,
+      rej=visRecs.filter(function(r){return r.st==="rej"}).length,
+      total=Math.max(1,visRecs.length);
   $("#wlSummaryBars").innerHTML=
     '<div class="bar-row"><span>已通过</span><div class="bar"><i data-w="'+Math.round(pass/total*100)+'%" style="background:linear-gradient(90deg,var(--green2),var(--mint))"></i></div><b>'+pass+"</b></div>"
     +'<div class="bar-row"><span>已拒绝</span><div class="bar"><i data-w="'+Math.round(rej/total*100)+'%" style="background:linear-gradient(90deg,#d94f4f,var(--red))"></i></div><b>'+rej+"</b></div>"
@@ -2841,13 +2847,14 @@ var reviewSw=bindSwitch("#reviewSw",false,function(v){
 });
 $("#wlReset").addEventListener("click",function(){
   confirmModal("从现在开始，忘掉以前的？","点确认后以当前时刻划基线：面板里以前的审核记录清掉，基线及以前的申请以后不再处理、不再进记录，只认之后新发的。不会撤销已经上过的身份组，也不会删 KOOK 里的消息。","确认，从现在开始",function(){
-    wlBaseline=Date.now();wlRecords=[];reviewOn=false;reviewSw.set(false);
+    wlBaseline=Date.now();wlBaselinePersist();wlRecords=[];reviewOn=false;reviewSw.set(false);
+    kkPending.wl=kkSnap(wlPublishObj());kkEdit.wl=false;if(kkConnected)kkMark("wlSave");
     $("#reviewNote").textContent="已从 "+fmtDay(wlBaseline)+" 开始：以前的全部忘记，只处理之后新发的申请。";
     renderRecs();doScan(false);toast("已从现在开始，旧记录已清掉");
   });
 });
 function wlLabels(){return{name:$("#labelName").value.trim(),code:$("#labelCode").value.trim(),role:$("#labelRole").value.trim()}}
-function wlPublishObj(){return{enabled:!!wlCfg.enabled,guildId:wlCfg.guildId||"",channelId:wlCfg.channelId||"",roleIds:(wlCfg.authRoles||[]).slice(),authRoles:(wlCfg.authRoles||[]).slice(),fallbackRoleId:wlCfg.fallbackRole||"",fallbackRole:wlCfg.fallbackRole||"",labels:wlLabels(),passEmoji:$("#passEmoji").value.trim()||"✅",rejectEmoji:$("#rejEmoji").value.trim()||"❌",review:!!reviewOn,testMode:!!wlCfg.testMode}}
+function wlPublishObj(){return{enabled:!!wlCfg.enabled,guildId:wlCfg.guildId||"",channelId:wlCfg.channelId||"",roleIds:(wlCfg.authRoles||[]).slice(),authRoles:(wlCfg.authRoles||[]).slice(),fallbackRoleId:wlCfg.fallbackRole||"",fallbackRole:wlCfg.fallbackRole||"",labels:wlLabels(),passEmoji:$("#passEmoji").value.trim()||"✅",rejectEmoji:$("#rejEmoji").value.trim()||"❌",review:!!reviewOn,testMode:!!wlCfg.testMode,baselineAt:wlBaseline?Math.floor(wlBaseline/1000):0}}
 function syncWlSelects(){
   var g=guildOf(wlCfg.guildId);
   fillSelect($("#wlGuild"),guildOptions(),wlCfg.guildId);
@@ -3426,8 +3433,8 @@ applyReal:function(d){
  if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;
   if(kkCred.bridge.filled){kkCred.bridge.ok=true;kkCred.bridge.msg="已有服务器返回数据";renderCredStatus();}players=(o.players||[]).map(function(p){var charName=p.character_name||p.role_name||p.char_name||"";return{name:charName||p.name||"未知角色",fivemName:p.name||"",citizenid:p.citizenid||"",dept:charName?(p.job_label||p.job||p.dept||""):"",rank:charName?(p.grade_name||p.rank||""):"",duty:charName?!!(p.onduty!=null?p.onduty:p.duty):false,loginMin:p.online_min||p.login_min||0,loginAt:p.login_time?p.login_time*1000:(p.login_at||0),color:"#22c98d"}});players.forEach(function(p){var k=p.citizenid||p.fivemName||p.name;if(p.loginAt)kkLoginFreeze[k]=p.loginAt;else if(kkLoginFreeze[k])p.loginAt=kkLoginFreeze[k];else if(snapAt&&p.loginMin){p.loginAt=snapAt-p.loginMin*60000;kkLoginFreeze[k]=p.loginAt}});Object.keys(kkLoginFreeze).forEach(function(k){if(!players.some(function(p){return(p.citizenid||p.fivemName||p.name)===k}))delete kkLoginFreeze[k]});dailyStats=(o.daily_stats||o.dailyStats||[]).map(function(d){return{name:d.character_name||d.name||"未知角色",mins:d.mins!=null?d.mins:Math.round((d.seconds||0)/60)}}).sort(function(a,b){return b.mins-a.mins});}
  if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind||"动态",text:e.text||"",ok:e.ok!==false}});kkCmdApplyEvents(botEvents);
-  wlRecords=(st.wl_records||[]).map(function(r){var stMap={passed:"pass",rejected:"rej",history:"hist",manual:"wait",pending:"wait",test:"test",failed:"fail"};
-    return{name:r.name||r.applicant||r.username||"未知申请人",code:r.code||"",role:r.role||"",color:"#22c98d",
+  wlRecords=(st.wl_records||[]).filter(function(r){return wlAfterBaseline(r.at?r.at*1000:0)}).map(function(r){var stMap={passed:"pass",rejected:"rej",history:"hist",manual:"wait",pending:"wait",test:"test",failed:"fail"};
+    return{name:r.name||r.applicant||r.username||"未知申请人",code:r.code||"",role:r.role||"",color:"#22c98d",atMs:r.at?r.at*1000:0,
       time:r.at?fmtDay(r.at*1000):"时间未知",note:r.detail||"",st:stMap[r.status]||"unknown"}});
   if(st.bot){var bs=document.getElementById("botState");if(bs)bs.textContent=st.bot.online?"机器人在线":"机器人离线";}
  }
@@ -3457,7 +3464,8 @@ applyReal:function(d){
      roleIds:(w.roleIds||w.authRoles||[]).map(String),authRoles:(w.roleIds||w.authRoles||[]).map(String),
      fallbackRoleId:w.fallbackRoleId||w.fallbackRole||"",fallbackRole:w.fallbackRoleId||w.fallbackRole||"",
      labels:(w.labels&&typeof w.labels==="object"&&!Array.isArray(w.labels))?{name:w.labels.name||"申请人",code:w.labels.code||"",role:w.labels.role||""}:wlLabels(),
-     passEmoji:w.passEmoji||"✅",rejectEmoji:w.rejectEmoji||"❌",review:!!w.review,testMode:!!w.testMode};
+     passEmoji:w.passEmoji||"✅",rejectEmoji:w.rejectEmoji||"❌",review:!!w.review,testMode:!!w.testMode,baselineAt:Number(w.baselineAt||w.baseline_ts||0)};
+   if(remoteWl.baselineAt&&(!wlBaseline||remoteWl.baselineAt*1000>wlBaseline)){wlBaseline=remoteWl.baselineAt*1000;wlBaselinePersist();wlRecords=wlRecords.filter(function(r){return wlAfterBaseline(r.atMs)});}
    if(kkPending.wl&&kkSnap(remoteWl)===kkPending.wl){delete kkPending.wl;kkEdit.wl=false;}
    if(!kkEdit.wl&&!kkPending.wl){
      wlCfg.enabled=remoteWl.enabled;wlCfg.testMode=remoteWl.testMode;

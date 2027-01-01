@@ -157,3 +157,9 @@ console.log('verify login time fixed ok');
 
 if((client.match(/async uploadImage/g)||[]).length!==1||(main.match(/kook:uploadImage/g)||[]).length!==1){console.error('uploadImage duplicate');process.exit(1)}
 console.log('verify uploadImage single ok');
+
+// 防回归 v0.1.10：硬基线持久化+下发+同步过滤，旧审核记录不复现
+for(const k of ['kkWlBaselineV1','wlBaselinePersist','wlAfterBaseline','baselineAt:wlBaseline','filter(function(r){return wlAfterBaseline(r.at?r.at*1000:0)})','remoteWl.baselineAt']){
+  if(!html.includes(k)){console.error('wl baseline persist missing',k);process.exit(1)}}
+if(html.includes('var curFilter="all",wlBaseline=null')){console.error('wl baseline memory-only back');process.exit(1)}
+console.log('verify v0.1.10 wl baseline persist ok');
