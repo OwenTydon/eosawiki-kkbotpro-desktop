@@ -6,6 +6,14 @@ cd "$(dirname "$0")/.."
 VERSION=$(node -p "require('./package.json').version")
 npm run check
 npx electron-builder --win --dir --publish never
+mkdir -p dist/win-unpacked/resources
+cat > dist/win-unpacked/resources/app-update.yml <<'YML'
+provider: github
+owner: OwenTydon
+repo: eosawiki-kkbotpro-desktop
+releaseType: release
+updaterCacheDirName: eosawiki-kkbotpro-desktop-updater
+YML
 test -f dist/win-unpacked/resources/app-update.yml
 rm -f "dist/EOSA-KOOK-Bot-Pro-${VERSION}-x64-Setup.exe" "dist/EOSA-KOOK-Bot-Pro-${VERSION}-x64-Portable.exe" dist/latest.yml
 makensis -DVERSION="${VERSION}" -DPAYLOAD="$PWD/dist/win-unpacked" -DOUTFILE="$PWD/dist/EOSA-KOOK-Bot-Pro-${VERSION}-x64-Setup.exe" build/nsis/installer.nsi

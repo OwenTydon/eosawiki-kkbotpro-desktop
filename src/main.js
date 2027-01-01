@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, shell, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, safeStorage } = require('electron');
+const { KookClient } = require('./kook-client');
 const path = require('path');
 const fs = require('fs');
 let autoUpdater = null;
@@ -25,6 +26,8 @@ function createWindow() {
 }
 function sendUpdate(state, extra = {}) { win?.webContents.send('update:status', { state, ...extra }); }
 if (autoUpdater) {
+  // 内置公开只读更新源：仓库公开后无需令牌即可读 Release 的 latest.yml
+  try { autoUpdater.setFeedURL({ provider: 'github', owner: 'OwenTydon', repo: 'eosawiki-kkbotpro-desktop', releaseType: 'release' }); } catch (_) {}
   autoUpdater.on('checking-for-update', () => sendUpdate('checking'));
   autoUpdater.on('update-available', info => sendUpdate('available', { version: info.version, notes: info.releaseNotes || '' }));
   autoUpdater.on('update-not-available', info => sendUpdate('latest', { version: info.version }));
@@ -47,6 +50,17 @@ ipcMain.handle('update:check', async () => {
 ipcMain.handle('update:download', async () => { if (autoUpdater && app.isPackaged) await autoUpdater.downloadUpdate(); return true; });
 ipcMain.handle('update:install', () => { if (autoUpdater && app.isPackaged) autoUpdater.quitAndInstall(); return true; });
 ipcMain.handle('app:version', () => app.getVersion());
-app.whenReady().then(createWindow);
+let kook = null;
+function ensureKook() {
+  if (!kook) kook = new KookClient(app, safeStorage, data => win?.webContents.send('kook:event', data));
+  return kook;
+}
+ipcMain.handle('kook:status', () => ({ hasToken: ensureKook().hasToken(), gateway: !!ensureKook().wsAlive }));
+ipcMain.handle('kook:setToken', (_e, t) => ensureKook().setToken(t));
+ipcMain.handle('kook:directory', () => ensureKook().directory());
+ipcMain.handle('kook:talk', (_e, ch) => ensureKook().talkRead(ch));
+ipcMain.handle('kook:publishConfig', (_e, cfg, ch, msgId) => ensureKook().publishConfig(cfg, ch, msgId));
+ipcMain.handle('kook:send', (_e, ch, type, content) => ensureKook().send(ch, type, content));
+app.whenReady().then(() => { createWindow(); const k = ensureKook(); if (k.hasToken()) k.connectGateway(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

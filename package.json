@@ -40,7 +40,8 @@
     }
   },
   "dependencies": {
-    "electron-updater": "^6.3.9"
+    "electron-updater": "^6.3.9",
+    "ws": "^8.23.4"
   },
   "description": "EOSA KOOK Bot Pro Windows 桌面应用",
   "devDependencies": {
@@ -56,6 +57,6 @@
     "pack:win": "electron-builder --win --dir",
     "start": "electron ."
   },
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": "EOSA WIKI"
 }
