@@ -64,7 +64,7 @@ ipcMain.handle('kook:setToken', (_e, t) => ensureKook().validateAndSetToken(t));
 ipcMain.handle('kook:directory', () => ensureKook().directory());
 ipcMain.handle('kook:talk', (_e, ch) => ensureKook().talkRead(ch));
 ipcMain.handle('kook:publishConfig', (_e, cfg, ch, msgId) => ensureKook().publishConfig(cfg, ch, msgId));
-ipcMain.handle('kook:send', (_e, ch, type, content) => ensureKook().send(ch, type, content));
+ipcMain.handle('kook:command', (_e, cmd, ch) => ensureKook().publishCommand(cmd, ch));
 app.whenReady().then(() => { createWindow(); const k = ensureKook(); if (k.hasToken()) k.connectGateway(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

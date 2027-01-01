@@ -191,8 +191,11 @@ class KookClient {
     if (msgId) return this.api('POST', '/message/update', { msg_id: msgId, content });
     return this.api('POST', '/message/create', { type: 9, target_id: channelId || TALK_CHANNEL_ID, content });
   }
-  async send(channelId, type, content) {
-    return this.api('POST', '/message/create', { type, target_id: channelId, content });
+  // 桌面只传指令：把指令写进 Talk 私密同步频道，服务器机器人读取后发送到目标频道。
+  // 桌面不提供直发目标频道的接口，避免本地与服务器各发一份。
+  async publishCommand(cmd, channelId) {
+    const content = 'FER_PANEL_CMD_V1\n' + JSON.stringify(cmd);
+    return this.api('POST', '/message/create', { type: 9, target_id: channelId || TALK_CHANNEL_ID, content });
   }
   async connectGateway() {
     if (!this.token || !WebSocket || this.ws) return;

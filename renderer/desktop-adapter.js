@@ -310,6 +310,13 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     if (ev.type === 'event') refreshTalk(); // 网关事件到达立刻拉 Talk，秒级
   });
   setInterval(refreshTalk, 15000); // 兜底，正常靠长连接事件
+  // 桌面只传指令：发送类动作写成指令进 Talk，服务器机器人执行发送，桌面不直发目标频道
+  async function sendCmd(action, payload) {
+    var cmd = { id: 'cmd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10),
+      at: Math.floor(Date.now() / 1000), action: action, payload: payload };
+    await window.kkDesktop.kookCommand(cmd, talkChannel);
+    return cmd;
+  }
   async function publish() {
     var p = window.__kkBridge.getPublish();
     var cfg = { version: Math.floor(Date.now() / 1000), updated_at: Math.floor(Date.now() / 1000),
@@ -340,8 +347,8 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     if (s.title) card[0].modules.push({ type: 'header', text: { type: 'plain-text', content: s.title } });
     if (s.body) card[0].modules.push({ type: 'section', text: { type: 'kmarkdown', content: s.body } });
     if (s.footer) card[0].modules.push({ type: 'context', elements: [{ type: 'kmarkdown', content: s.footer }] });
-    await window.kkDesktop.kookSend(s.channelId, 10, JSON.stringify(card));
-    toast('已真实发送到所选频道');
+    await sendCmd('send_message', { channelId: s.channelId, type: 10, content: JSON.stringify(card) });
+    toast('指令已下发，服务器机器人发送到所选频道');
   });
   hook('briefSave', async function () { await publish(); toast('简报任务已真实下发，机器人秒级收到'); });
   hook('briefSaveTop', async function () { await publish(); toast('简报任务已真实下发，机器人秒级收到'); });
@@ -355,12 +362,8 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     if (!bc.channelId) { toast('先在播报设置里选择发送频道'); return; }
     var title = (document.getElementById('cardTitle') || {}).textContent || '在线状态';
     var body = (document.getElementById('cardBody') || {}).innerText || '暂无玩家在线';
-    var card = [{ type: 'card', theme: 'secondary', color: '#22c98d', size: 'lg', modules: [
-      { type: 'header', text: { type: 'plain-text', content: title } },
-      { type: 'section', text: { type: 'kmarkdown', content: body } },
-    ] }];
-    await window.kkDesktop.kookSend(bc.channelId, 10, JSON.stringify(card));
-    toast('状态卡已真实发送到所选频道');
+    await sendCmd('send_status_card', { channelId: bc.channelId, title: title, body: body });
+    toast('指令已下发，服务器机器人发送状态卡');
   });
   // Talk 频道切换：界面选好后同步到适配层，后续同步/下发都走新频道
   document.addEventListener('kk-talk-change', function (e) {
@@ -379,8 +382,8 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     var t = window.__kkBridge.briefTarget();
     var txt = window.__kkBridge.briefPreviewText();
     if (!t.channelId || !txt) { toast('简报目标或内容为空'); return; }
-    await window.kkDesktop.kookSend(t.channelId, 9, (t.roleId ? '(rol)' + t.roleId + '(rol) ' : '') + txt);
-    toast('简报已真实发送');
+    await sendCmd('send_briefing_now', { channelId: t.channelId, roleId: t.roleId || '', text: txt });
+    toast('指令已下发，服务器机器人发送简报');
   });
   // ===== 右上角齿轮设置：令牌 / txAdmin / 服务端密钥，加密存本机，填写即连接 =====
   (function initSettings() {
@@ -451,11 +454,15 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
         b.textContent = show ? '隐藏' : '显示';
       };
     });
+    var settingsDirty = false; // 已填写未保存时，重新打开设置不覆盖已填内容
+    panel.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', function () { settingsDirty = true; }); });
     function openPanel() {
       mask.classList.add('on'); panel.classList.add('on');
       window.kkDesktop.settingsStatus().then(function (s) {
-        $id('kkSetTxUrl').value = s.txUrl || '';   // 链接不隐藏
-        $id('kkSetTxUser').value = s.txUser || ''; // 用户名不隐藏
+        if (!settingsDirty) { // 已填未保存不覆盖；未改动才回填已保存值
+          $id('kkSetTxUrl').value = s.txUrl || '';   // 链接不隐藏
+          $id('kkSetTxUser').value = s.txUser || ''; // 用户名不隐藏
+        }
         $id('kkSetToken').placeholder = s.hasToken ? '已保存（留空不改）' : '粘贴机器人 Token';
         $id('kkSetTxPass').placeholder = s.hasTxPass ? '已保存（留空不改）' : 'txAdmin 密码';
         $id('kkSetBridge').placeholder = s.hasBridgeKey ? '已保存 ' + s.bridgeKeyMasked + '（留空不改）' : '粘贴 40 位密钥';
@@ -489,6 +496,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
         }
         ['kkSetToken', 'kkSetTxPass', 'kkSetBridge'].forEach(function (id) { var i = $id(id); i.value = ''; i.type = 'password'; });
         panel.querySelectorAll('[data-eye]').forEach(function (b) { b.textContent = '显示'; });
+        settingsDirty = false;
         var ok = await connect(); // 填写即连接：拉真实服务器/频道/Talk，可读取可交互
         setState('kkSetState', ok ? '已连接真实服务器，可读取、可交互' : '已加密保存，连接未通看上方提示', ok);
         if (ok) setTimeout(closePanel, 900);
