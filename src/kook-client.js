@@ -78,8 +78,7 @@ class KookClient {
     return {
       hasToken: !!this.token,
       txUrl: v.txUrl || '', txUser: v.txUser || '', hasTxPass: !!v.txPass,
-      txOk: !!v.txOk, txMsg: v.txMsg || '',
-      hasBridgeKey: !!v.bridgeKey, bridgeKeyMasked: mask(v.bridgeKey), bridgeKey: v.bridgeKey || '',
+      hasBridgeKey: !!v.bridgeKey, bridgeKeyMasked: mask(v.bridgeKey),
       encrypted: this.safeStorage.isEncryptionAvailable(),
     };
   }
@@ -113,10 +112,7 @@ class KookClient {
     if (input && input.txUrl != null) v.txUrl = String(input.txUrl).trim();
     if (input && input.txUser != null) v.txUser = String(input.txUser).trim();
     if (input && input.txPass) v.txPass = String(input.txPass);
-    if (v.txUrl || v.txUser || v.txPass) {
-      result.tx = await this.testTxAdmin(v.txUrl, v.txUser, v.txPass);
-      v.txOk = !!result.tx.ok; v.txMsg = result.tx.message || ''; // 连接状态以真实测试返回为准，全应用共用
-    }
+    if (v.txUrl || v.txUser || v.txPass) result.tx = await this.testTxAdmin(v.txUrl, v.txUser, v.txPass);
     if (input && input.bridgeKey) {
       v.bridgeKey = String(input.bridgeKey).trim();
       result.bridge = { ok: true, message: /^[A-Za-z0-9]{40}$/.test(v.bridgeKey) ? '服务端读取密钥已加密保存' : '服务端读取密钥已加密保存（注意：不是 40 位字母数字，请核对）' };
@@ -142,22 +138,6 @@ class KookClient {
     const d = await r.json().catch(() => ({}));
     if (d.code !== 0) throw new Error((d.message || ('KOOK 接口错误 ' + d.code)) + (d.code ? '（' + d.code + '）' : ''));
     return d.data;
-  }
-  async uploadImage(dataUrl, name) {
-    if (!this.token) throw new Error('尚未填写机器人令牌，图片无法上传');
-    const m = /^data:([^;]+);base64,(.+)$/.exec(String(dataUrl || ''));
-    if (!m) throw new Error('图片数据读不出来，重新上传这张图再发');
-    const buf = Buffer.from(m[2], 'base64');
-    if (buf.length > 20 * 1024 * 1024) throw new Error('图片超过 20MB，压缩后再发');
-    const fd = new FormData();
-    fd.append('file', new Blob([buf], { type: m[1] }), name || 'image.png');
-    let r;
-    try {
-      r = await fetch(API + '/asset/create', { method: 'POST', headers: { Authorization: 'Bot ' + this.token }, body: fd, signal: AbortSignal.timeout(60000) });
-    } catch (e) { throw new Error('图片上传连不上 KOOK：' + (e.message || e)); }
-    const d = await r.json().catch(() => ({}));
-    if (d.code !== 0 || !d.data || !d.data.url) throw new Error('图片上传失败：' + (d.message || ('KOOK 接口错误 ' + d.code)));
-    return d.data.url;
   }
   async directory() {
     const g = await this.api('GET', '/guild/list?page=1&page_size=50');
