@@ -150,3 +150,7 @@ console.log('verify character name priority ok');
 for(const k of ['dailyStats:bcCfg.dailyStats','每天 00:00 把前日累计降序发到在线监测频道','昨日无玩家进服']){
   if(!html.includes(k)){console.error('daily stats switch missing',k);process.exit(1)}}
 console.log('verify daily stats switch publish ok');
+for(const k of ['kkLoginFreeze','Date.now()-p.loginAt','fmtClock(p.loginAt)','login_time?p.login_time*1000']){
+  if(!html.includes(k)){console.error('login time fixed missing',k);process.exit(1)}}
+if(html.includes('fmtClock(Date.now()-p.loginMin*60000)')){console.error('login time drifting back');process.exit(1)}
+console.log('verify login time fixed ok');
