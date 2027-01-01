@@ -85,3 +85,18 @@ console.log('verify guildById + token bar center ok');
 if(!html.includes('var renderLive=null;')||!html.includes('renderLive=function(){')){console.error('renderLive scope fix missing');process.exit(1)}
 if(html.includes('function renderLive(){')){console.error('renderLive nested-only definition back');process.exit(1)}
 console.log('verify renderLive scope ok');
+
+// 防回归 v0.1.7：连接成功后所有功能不得再无条件报尚未连接；真实接口全接通
+if(!html.includes('var kkConnected=false')||!html.includes('kkConnected=true')){console.error('kkConnected truth missing');process.exit(1)}
+for(const bad of ['$("#bcSendNow").addEventListener("click",function(){toast(','$("#syncNow").addEventListener("click",function(){toast(','$("#botStatusBtn").addEventListener("click",function(){renderSync();toast("尚未连接']){
+  if(html.includes(bad)){console.error('unconditional not-connected toast back',bad);process.exit(1)}}
+for(const h of ["hook('bcSendNow'","hook('briefSave'","hook('syncNow'","hook('scanNow'","hook('onlineNow'","__kkTxTest",'kk-talk-change']){
+  if(!adapter.includes(h)){console.error('real hook missing',h);process.exit(1)}}
+if(!adapter.includes('window.__kkAction')){console.error('action gate missing');process.exit(1)}
+console.log('verify v0.1.7 connected functions ok');
+
+// 防回归：新版自动弹窗动效 vs 已是最新不弹窗轻提示
+if(!html.includes('#updMask.on .modal{animation:updPop')||!html.includes('updIcRing')||!html.includes('kk-latest-flash')){console.error('update popup motion missing');process.exit(1)}
+if(html.includes('inset 0 1px 0 rgba(255,255,255,.09);animation:updPop')){console.error('updPop must only play on open');process.exit(1)}
+if(!adapter.includes('openUpdPopup(true)')||!adapter.includes('lastPoppedVersion')||!adapter.includes('popupEnabled')){console.error('auto popup wiring missing');process.exit(1)}
+console.log('verify update popup vs latest ok');
