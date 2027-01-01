@@ -339,10 +339,19 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     }
     return cmd;
   }
+  function stripBigData(v) { /* 配置下发瘦身：图片数据/记录不进配置，只留设置与地址 */
+    if (Array.isArray(v)) return v.map(stripBigData);
+    if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (k) {
+      if (/dataurl|imagedata|records/i.test(k)) return; o[k] = stripBigData(v[k]); }); return o; }
+    if (typeof v === 'string' && v.indexOf('data:') === 0) return '';
+    return v;
+  }
   async function publish() {
     var p = window.__kkBridge.getPublish();
-    var cfg = { version: Math.floor(Date.now() / 1000), updated_at: Math.floor(Date.now() / 1000),
-      talk_channel_id: talkChannel, briefing: p.briefing, whitelist: p.whitelist };
+    var cfg = stripBigData({ version: Math.floor(Date.now() / 1000), updated_at: Math.floor(Date.now() / 1000),
+      talk_channel_id: talkChannel, briefing: p.briefing, whitelist: p.whitelist });
+    var len = JSON.stringify(cfg).length;
+    if (len > 35000) throw new Error('配置下发内容仍过长（' + len + ' 字，上限约 40000），已阻止下发；请减少任务数量或分区数量后重试');
     await window.kkDesktop.kookPublishConfig(cfg, talkChannel, cfgMsgId);
   }
   function hook(id, fn) {
