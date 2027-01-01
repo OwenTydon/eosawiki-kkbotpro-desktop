@@ -2956,7 +2956,7 @@ function durText(p){
 }
 function renderPlayers(){
   var q=($("#playerSearch").value||"").trim();
-  var list=players.filter(function(p){return(jobFilter==="all"||jobCat(p)===jobFilter)&&(!q||(p.name+p.dept+p.rank).indexOf(q)>-1)});
+  var list=players.filter(function(p){return(jobFilter==="all"||jobCat(p)===jobFilter)&&(!q||(p.name+(p.fivemName||"")+p.dept+p.rank).indexOf(q)>-1)});
   $("#playerList").innerHTML=list.length?list.map(function(p){
     return '<div class="player"><span class="ava" style="background:'+p.color+';width:38px;height:38px;font-size:13px">'+esc(p.name.slice(0,1))+"</span><div><b>"+esc(p.name)+"</b><p>"
       +(p.dept?esc(p.dept)+(p.rank?" · "+esc(p.rank):""):"未选角")+" · 上线 "+fmtClock(Date.now()-p.loginMin*60000)+'</p></div><div class="right"><b data-dur="'+esc(p.name)+'">'+durText(p)+"</b><p>"
@@ -3423,7 +3423,7 @@ applyReal:function(d){
   var bs0=document.getElementById("botState");if(bs0&&bs0.textContent.indexOf("未知")>-1)bs0.textContent="机器人在线";
   refreshDirectory(false);}
  if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;
-  if(kkCred.bridge.filled){kkCred.bridge.ok=true;kkCred.bridge.msg="已有服务器返回数据";renderCredStatus();}players=(o.players||[]).map(function(p){return{name:p.name||p.role_name||"未知角色",dept:p.job||p.dept||"",rank:p.rank||"",duty:!!p.duty,loginMin:p.online_min||p.login_min||0,color:"#22c98d"}});}
+  if(kkCred.bridge.filled){kkCred.bridge.ok=true;kkCred.bridge.msg="已有服务器返回数据";renderCredStatus();}players=(o.players||[]).map(function(p){var charName=p.character_name||p.role_name||p.char_name||"";return{name:charName||p.name||"未知角色",fivemName:p.name||"",citizenid:p.citizenid||"",dept:charName?(p.job_label||p.job||p.dept||""):"",rank:charName?(p.grade_name||p.rank||""):"",duty:charName?!!(p.onduty!=null?p.onduty:p.duty):false,loginMin:p.online_min||p.login_min||0,loginAt:p.login_time?p.login_time*1000:(p.login_at||0),color:"#22c98d"}});dailyStats=(o.daily_stats||o.dailyStats||[]).map(function(d){return{name:d.character_name||d.name||"未知角色",mins:d.mins!=null?d.mins:Math.round((d.seconds||0)/60)}}).sort(function(a,b){return b.mins-a.mins});}
  if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind||"动态",text:e.text||"",ok:e.ok!==false}});kkCmdApplyEvents(botEvents);
   wlRecords=(st.wl_records||[]).map(function(r){var stMap={passed:"pass",rejected:"rej",history:"hist",manual:"wait",pending:"wait",test:"test",failed:"fail"};
     return{name:r.name||r.applicant||r.username||"未知申请人",code:r.code||"",role:r.role||"",color:"#22c98d",

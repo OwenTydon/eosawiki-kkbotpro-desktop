@@ -143,3 +143,7 @@ console.log('verify pause switch ok');
 for(const k of ['ensureTaskIds','copy.id="task-"','id:"task-"']){
   if(!html.includes(k)){console.error('task stable id missing',k);process.exit(1)}}
 console.log('verify per-task schedule id ok');
+for(const k of ['character_name||p.role_name','fivemName:p.name','job_label||p.job','grade_name||p.rank','onduty!=null']){
+  if(!html.includes(k)){console.error('character name priority missing',k);process.exit(1)}}
+if(html.includes('name:p.name||p.role_name')){console.error('fivem name priority back');process.exit(1)}
+console.log('verify character name priority ok');
