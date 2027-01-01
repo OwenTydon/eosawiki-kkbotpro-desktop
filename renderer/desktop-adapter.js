@@ -356,6 +356,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     if (s.footer) card[0].modules.push({ type: 'context', elements: [{ type: 'kmarkdown', content: s.footer }] });
     await sendCmd('send_message', { channelId: s.channelId, type: 10, content: JSON.stringify(card) },
       { kind: 'send', guildId: s.guildId, channelId: s.channelId, title: s.title || '发送中心消息' });
+    if (window.__kkBridge.clearSendDraft) window.__kkBridge.clearSendDraft(); // 下发成功不保留草稿；失败抛错不清空
     toast('指令已下发，服务器机器人发送到所选频道');
   });
   hook('briefSave', async function () { await publish(); toast('简报任务已真实下发，机器人秒级收到'); });
