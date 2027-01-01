@@ -57,6 +57,8 @@ function ensureKook() {
   if (!kook) kook = new KookClient(app, safeStorage, data => win?.webContents.send('kook:event', data));
   return kook;
 }
+ipcMain.handle('settings:status', () => ensureKook().settingsStatus());
+ipcMain.handle('settings:save', (_e, input) => ensureKook().saveSettings(input || {}));
 ipcMain.handle('kook:status', () => ({ hasToken: ensureKook().hasToken(), gateway: !!ensureKook().wsAlive }));
 ipcMain.handle('kook:setToken', (_e, t) => ensureKook().validateAndSetToken(t));
 ipcMain.handle('kook:directory', () => ensureKook().directory());

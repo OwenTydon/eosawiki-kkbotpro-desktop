@@ -312,6 +312,123 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     await window.kkDesktop.kookSend(t.channelId, 9, (t.roleId ? '(rol)' + t.roleId + '(rol) ' : '') + txt);
     toast('简报已真实发送');
   });
+  // ===== 右上角齿轮设置：令牌 / txAdmin / 服务端密钥，加密存本机，填写即连接 =====
+  (function initSettings() {
+    var gear = document.getElementById('settingsBtn');
+    if (!gear || !window.kkDesktop.settingsSave) return;
+    var st = document.createElement('style'); st.textContent =
+      '#settingsBtn svg{transition:transform .55s cubic-bezier(.34,1.4,.5,1)}'
+      + '#settingsBtn:hover svg{transform:rotate(90deg) scale(1.12)}'
+      + '#settingsBtn:active svg{transform:rotate(150deg) scale(.92)}'
+      + '#kkSetMask{position:fixed;inset:0;z-index:9998;background:rgba(3,7,11,.55);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .35s}'
+      + '#kkSetMask.on{opacity:1;pointer-events:auto}'
+      + '#kkSetPanel{position:fixed;top:0;right:0;bottom:0;z-index:9999;width:min(430px,94vw);overflow-y:auto;padding:24px 24px 28px;background:linear-gradient(170deg,rgba(24,34,49,.99),rgba(13,18,24,.99));border-left:1px solid rgba(34,201,141,.45);box-shadow:-30px 0 70px rgba(0,0,0,.55);color:#e8f2ec;transform:translateX(105%);transition:transform .55s cubic-bezier(.34,1.25,.5,1)}'
+      + '#kkSetPanel.on{transform:none}'
+      + '.kk-set-head{display:flex;align-items:center;gap:11px;margin-bottom:6px}'
+      + '.kk-set-head h2{font-size:19px;font-weight:900}'
+      + '#kkSetClose{margin-left:auto;width:34px;height:34px;min-height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#cfe0ef;cursor:pointer;transition:transform .35s cubic-bezier(.34,1.6,.5,1),background .25s}'
+      + '#kkSetClose:hover{transform:rotate(90deg) scale(1.1);background:rgba(255,107,107,.22)}'
+      + '.kk-set-sub{font-size:12.5px;color:#9db0c4;line-height:1.7;margin-bottom:16px}'
+      + '.kk-set-sec{margin:0 0 16px;padding:15px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);animation:rnIn .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*80ms)}'
+      + '.kk-set-sec h3{font-size:14.5px;font-weight:900;margin-bottom:4px;display:flex;align-items:center;gap:8px}'
+      + '.kk-set-sec p{font-size:12px;color:#9db0c4;line-height:1.65;margin-bottom:11px}'
+      + '.kk-set-sec label{display:block;font-size:12px;font-weight:800;color:#9db0c4;margin:10px 0 6px}'
+      + '.kk-field{display:flex;gap:8px}'
+      + '.kk-field input{flex:1;min-width:0;padding:11px 13px;border-radius:12px;border:1px solid #2a3a33;background:#0a0f13;color:#fff;font-size:13.5px;transition:border-color .25s,box-shadow .3s,transform .3s}'
+      + '.kk-field input:focus{outline:none;border-color:#22c98d;box-shadow:0 0 0 3px rgba(34,201,141,.22);transform:translateY(-1px)}'
+      + '.kk-eye{flex:none;width:44px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#cfe0ef;cursor:pointer;font-size:12px;font-weight:800;transition:transform .3s cubic-bezier(.34,1.5,.5,1),background .25s,color .25s}'
+      + '.kk-eye:hover{transform:scale(1.08);background:rgba(34,201,141,.22);color:#7fe7c4}'
+      + '.kk-eye:active{transform:scale(.9)}'
+      + '.kk-set-state{font-size:12px;line-height:1.65;margin-top:9px;color:#9db0c4}'
+      + '.kk-set-state.ok{color:#7fe7c4}.kk-set-state.bad{color:#ff9d9d}'
+      + '#kkSetSave{position:relative;overflow:hidden;width:100%;padding:14px;border:0;border-radius:14px;background:linear-gradient(145deg,#7fe7c4,#15a873);color:#04150d;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 14px 30px rgba(34,201,141,.38);transition:transform .3s cubic-bezier(.34,1.5,.5,1),box-shadow .3s,filter .25s}'
+      + '#kkSetSave::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.45) 50%,transparent 62%);background-size:250% 100%;animation:sheen 3s ease-in-out infinite;pointer-events:none}'
+      + '#kkSetSave:hover:not(:disabled){transform:translateY(-2px) scale(1.015);box-shadow:0 20px 38px rgba(34,201,141,.5);filter:brightness(1.06)}'
+      + '#kkSetSave:active:not(:disabled){transform:scale(.96)}'
+      + '#kkSetSave:disabled{opacity:.75;cursor:wait}';
+    document.head.appendChild(st);
+    var mask = document.createElement('div'); mask.id = 'kkSetMask';
+    var panel = document.createElement('aside'); panel.id = 'kkSetPanel'; panel.setAttribute('aria-label', '连接设置');
+    function secretField(id, label, ph) {
+      return '<label for="' + id + '">' + label + '</label><div class="kk-field">'
+        + '<input id="' + id + '" type="password" autocomplete="off" placeholder="' + ph + '">'
+        + '<button type="button" class="kk-eye" data-eye="' + id + '" aria-label="显示或隐藏">显示</button></div>';
+    }
+    panel.innerHTML =
+      '<div class="kk-set-head"><h2>连接设置</h2><button id="kkSetClose" type="button" aria-label="关闭设置">✕</button></div>'
+      + '<p class="kk-set-sub">全部加密存本机，不进仓库、不打包进安装包。填好点「保存并连接」，立刻验证并连接，可读取、可交互。密钥类默认隐藏，点「显示」才看；txAdmin 链接和用户名明文显示。已保存的密钥留空表示不改。</p>'
+      + '<section class="kk-set-sec" style="--i:0"><h3>机器人令牌</h3><p>KOOK 机器人 Token，保存时先验证服务器名单，成功才存。</p>'
+      + secretField('kkSetToken', '机器人 Token', '粘贴机器人 Token')
+      + '<div class="kk-set-state" id="kkSetTokenState"></div></section>'
+      + '<section class="kk-set-sec" style="--i:1"><h3>txAdmin</h3><p>游戏服管理后台，保存时实测登录。链接目前若是 http 明文，传输不加密。</p>'
+      + '<label for="kkSetTxUrl">txAdmin 链接</label><div class="kk-field"><input id="kkSetTxUrl" type="text" autocomplete="off" placeholder="http://服务器地址:40120"></div>'
+      + '<label for="kkSetTxUser">管理员用户名</label><div class="kk-field"><input id="kkSetTxUser" type="text" autocomplete="off" placeholder="txAdmin 管理员账号"></div>'
+      + secretField('kkSetTxPass', '管理员密码', 'txAdmin 密码')
+      + '<div class="kk-set-state" id="kkSetTxState"></div></section>'
+      + '<section class="kk-set-sec" style="--i:2"><h3>服务端读取密钥</h3><p>与游戏服 server.cfg 同步的桥接密钥，40 位随机大小写字母加数字、无固定前缀。</p>'
+      + secretField('kkSetBridge', '服务端读取密钥', '粘贴 40 位密钥')
+      + '<div class="kk-set-state" id="kkSetBridgeState"></div></section>'
+      + '<button id="kkSetSave" type="button">保存并连接</button>'
+      + '<div class="kk-set-state" id="kkSetState" style="text-align:center"></div>';
+    document.body.appendChild(mask); document.body.appendChild(panel);
+    var $id = function (id) { return document.getElementById(id); };
+    function setState(id, msg, ok) { var el = $id(id); if (el) { el.textContent = msg || ''; el.className = 'kk-set-state' + (msg ? (ok ? ' ok' : ' bad') : ''); } }
+    panel.querySelectorAll('[data-eye]').forEach(function (b) {
+      b.onclick = function () {
+        var input = $id(b.dataset.eye); if (!input) return;
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        b.textContent = show ? '隐藏' : '显示';
+      };
+    });
+    function openPanel() {
+      mask.classList.add('on'); panel.classList.add('on');
+      window.kkDesktop.settingsStatus().then(function (s) {
+        $id('kkSetTxUrl').value = s.txUrl || '';   // 链接不隐藏
+        $id('kkSetTxUser').value = s.txUser || ''; // 用户名不隐藏
+        $id('kkSetToken').placeholder = s.hasToken ? '已保存（留空不改）' : '粘贴机器人 Token';
+        $id('kkSetTxPass').placeholder = s.hasTxPass ? '已保存（留空不改）' : 'txAdmin 密码';
+        $id('kkSetBridge').placeholder = s.hasBridgeKey ? '已保存 ' + s.bridgeKeyMasked + '（留空不改）' : '粘贴 40 位密钥';
+        setState('kkSetTokenState', s.hasToken ? '已保存机器人令牌' : '尚未填写机器人令牌', s.hasToken);
+        setState('kkSetBridgeState', s.hasBridgeKey ? '已保存服务端读取密钥 ' + s.bridgeKeyMasked : '尚未填写服务端读取密钥', s.hasBridgeKey);
+        setState('kkSetState', s.encrypted ? '本机加密存储已开启' : '注意：本机加密不可用，将明文存本机', s.encrypted);
+      }).catch(function () {});
+    }
+    function closePanel() { mask.classList.remove('on'); panel.classList.remove('on'); }
+    gear.addEventListener('click', function (e) { e.preventDefault(); e.stopImmediatePropagation(); openPanel(); }, true);
+    $id('kkSetClose').onclick = closePanel;
+    mask.onclick = closePanel;
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePanel(); });
+    $id('kkSetSave').onclick = async function () {
+      var btn = $id('kkSetSave');
+      btn.disabled = true; btn.textContent = '验证并连接中…'; setState('kkSetState', '', true);
+      try {
+        var r = await window.kkDesktop.settingsSave({
+          botToken: $id('kkSetToken').value.trim(),
+          txUrl: $id('kkSetTxUrl').value.trim(),
+          txUser: $id('kkSetTxUser').value.trim(),
+          txPass: $id('kkSetTxPass').value,
+          bridgeKey: $id('kkSetBridge').value.trim(),
+        });
+        if (r.token) setState('kkSetTokenState', r.token.message, r.token.ok);
+        if (r.tx) setState('kkSetTxState', r.tx.message, r.tx.ok);
+        if (r.bridge) setState('kkSetBridgeState', r.bridge.message, r.bridge.ok);
+        if (window.__kkBridge) {
+          if (r.bridgeKey) window.__kkBridge.setBridgeKey(r.bridgeKey);
+          window.__kkBridge.setTx(r.txUrl, r.txUser, !!(r.tx && r.tx.ok));
+        }
+        ['kkSetToken', 'kkSetTxPass', 'kkSetBridge'].forEach(function (id) { var i = $id(id); i.value = ''; i.type = 'password'; });
+        panel.querySelectorAll('[data-eye]').forEach(function (b) { b.textContent = '显示'; });
+        var ok = await connect(); // 填写即连接：拉真实服务器/频道/Talk，可读取可交互
+        setState('kkSetState', ok ? '已连接真实服务器，可读取、可交互' : '已加密保存，连接未通看上方提示', ok);
+        if (ok) setTimeout(closePanel, 900);
+      } catch (e) {
+        setState('kkSetState', String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': Error: /, ''), false);
+      }
+      btn.disabled = false; btn.textContent = '保存并连接';
+    };
+  })();
+
   window.kkDesktop.kookStatus().then(function (st) {
     if (st.hasToken) connect(); else tokenBar();
   }).catch(tokenBar);

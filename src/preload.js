@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('kkDesktop', {
   installUpdate: () => ipcRenderer.invoke('update:install'),
   version: () => ipcRenderer.invoke('app:version'),
   onUpdateStatus: cb => ipcRenderer.on('update:status', (_e, data) => cb(data)),
+  settingsStatus: () => ipcRenderer.invoke('settings:status'),
+  settingsSave: input => ipcRenderer.invoke('settings:save', input),
   kookStatus: () => ipcRenderer.invoke('kook:status'),
   kookSetToken: t => ipcRenderer.invoke('kook:setToken', t),
   kookDirectory: () => ipcRenderer.invoke('kook:directory'),

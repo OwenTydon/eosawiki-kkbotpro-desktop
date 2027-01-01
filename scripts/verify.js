@@ -60,3 +60,9 @@ console.log('verify talkGuild declared ok');
 // 防回归：令牌卡可缩小到顶栏提醒按钮，展开/缩小动效与按钮动效齐全
 if(!adapter.includes('kkTokenMin')||!adapter.includes('kkTokenRemind')||!adapter.includes('kk-minimizing')||!adapter.includes('kkTokenExpand')){console.error('token minimize missing');process.exit(1)}
 console.log('verify token minimize ok');
+
+// 防回归：齿轮设置+加密保险箱+密钥默认隐藏切换+tx链接用户名明文
+const client2=client;
+if(!html.includes('id="settingsBtn"')||!adapter.includes('kkSetPanel')||!adapter.includes('data-eye')||!client2.includes('saveSettings')||!client2.includes('secrets.bin')){console.error('settings gear/vault missing');process.exit(1)}
+if(!adapter.includes("kkSetTxUrl').value = s.txUrl")||!adapter.includes('type="password"')){console.error('settings visibility missing');process.exit(1)}
+console.log('verify settings gear ok');
