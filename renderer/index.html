@@ -2337,7 +2337,7 @@ function rollWx(){var w=WEATHER_POOL[Math.floor(Math.random()*WEATHER_POOL.lengt
   var south=14+Math.floor(Math.random()*16);
   return{name:w.name,icon:w.icon,tip:w.tip,south:south,north:south-(3+Math.floor(Math.random()*3))}}
 var wx=null;
-function newTask(){return{name:"",enabled:false,paused:false,time:"",guildId:"",channelId:"",place:"",postal:"",division:"",sheriff:"",min:4,max:6,atMode:"none",roleId:"",weather:false,parts:[],jurs:[]}}
+function newTask(){return{name:"",enabled:false,paused:false,time:"",guildId:"",channelId:"",place:"",postal:"",division:"",sheriff:"",min:4,max:6,atMode:"none",roleId:"",weather:false,parts:[],jurs:[],zones:[],mapName:"",mapUrl:""}}
 var briefTasks=[newTask()];
 var briefIdx=0,briefSavedTasks=[JSON.stringify(briefTasks[0])],pickedZones=[];/* 每任务独立保存快照：只保存当前任务，其他任务未保存修改不连带下发 */
 var zones=[];
@@ -2351,6 +2351,8 @@ var mapImage=null;
 var pendingMap=null,zoneEditing=false,focusZone="";
 var briefRecords=[];
 function task(){return briefTasks[Math.min(briefIdx,briefTasks.length-1)]}
+function storeTaskMap(){var t=task();if(!t)return;t.zones=zones;t.mapName=mapImage?mapImage.name:(t.mapName||"")}
+function loadTaskMap(){var t=task();zones=(t&&t.zones)||[];mapImage=t&&t.mapName?{name:t.mapName,url:t.mapUrl||""}:null;pendingMap=null}
 function zoneLabel(id){var z=zones.filter(function(x){return x.id===id})[0];return z&&z.name?id+" 区（"+z.name+"）":id+" 区"}
 function poolZones(){var t=task();return zones.filter(function(z){return t.parts.indexOf(z.part)>-1||t.jurs.some(function(j){return z.jurs.indexOf(j)>-1})}).map(function(z){return z.id})}
 function rollZones(silent){
@@ -2447,7 +2449,8 @@ function renderPending(){
       var n=area.querySelector('[data-pz-name="'+z.id+'"]'),pt=area.querySelector('[data-pz-part="'+z.id+'"]'),jr=area.querySelector('[data-pz-jurs="'+z.id+'"]');
       if(n)z.name=n.value.trim();if(pt)z.part=pt.value;if(jr)z.jurs=jr.value.split(/[/,，、\s]+/).filter(Boolean);
     });
-    kkMarkEdit("brief");zones=pendingMap.zones;mapImage=pendingMap.image;pendingMap=null;
+    kkMarkEdit("brief");zones=pendingMap.zones;mapImage=pendingMap.image;pendingMap=null;storeTaskMap();
+    if(mapImage&&mapImage.dataUrl&&window.kkDesktop&&window.kkDesktop.kookUploadImage){var _t=task();window.kkDesktop.kookUploadImage(mapImage.dataUrl,mapImage.name).then(function(u){_t.mapUrl=u;mapImage.url=u}).catch(function(){toast("规划图已确认，但图片上传失败，发送时可能不带图，保存前请重试上传")})}
     rollZones(true);renderPending();renderZones();renderBriefPreview();renderMapStatus();
     toast("区域清单已确认生效，规划图已更新");
   });
@@ -2604,7 +2607,7 @@ function renderTaskList(){
     var g=guildOf(t.guildId),c=channelOf(g,t.channelId);
     return '<button class="task-row'+(i===briefIdx?" on":"")+'" data-task="'+i+'"><span style="flex:1;min-width:0"><b>'+esc(t.name||"未命名任务")+"</b><p>"+(t.time?"每日 "+t.time:"未设置时间")+" · "+esc(g.name.split("|")[0].trim())+(c.id?" · # "+esc(c.name):"")+'</p></span><span class="tag '+(t.paused?"tag-a":t.enabled?"tag-g":"tag-r")+'">'+(t.paused?"已暂停":t.enabled?"启用":"停用")+"</span></button>";
   }).join("");
-  $$("[data-task]").forEach(function(b){b.addEventListener("click",function(){briefIdx=+b.dataset.task;syncTaskUI()})});
+  $$("[data-task]").forEach(function(b){b.addEventListener("click",function(){storeTaskMap();briefIdx=+b.dataset.task;loadTaskMap();syncTaskUI()})});
 }
 function syncTaskUI(keepZones){
   var t=task(),g=guildOf(t.guildId);
@@ -2636,10 +2639,10 @@ $("#taskChannel").addEventListener("change",function(){kkMarkEdit("brief");task(
 $("#taskRole").addEventListener("change",function(){kkMarkEdit("brief");task().roleId=this.value;briefDirtyCheck()});
 $$("#atModeSeg [data-at]").forEach(function(b){b.addEventListener("click",function(){
   kkMarkEdit("brief");task().atMode=b.dataset.at;syncTaskUI()})});
-$("#taskAdd").addEventListener("click",function(){kkMarkEdit("brief");briefTasks.push(newTask());briefSavedTasks.push(null);briefIdx=briefTasks.length-1;syncTaskUI();toast("已新增任务，改完记得保存当前任务")});
+$("#taskAdd").addEventListener("click",function(){storeTaskMap();kkMarkEdit("brief");briefTasks.push(newTask());briefSavedTasks.push(null);briefIdx=briefTasks.length-1;loadTaskMap();syncTaskUI();toast("已新增任务，改完记得保存当前任务")});
 $("#taskCopy").addEventListener("click",function(){
-  kkMarkEdit("brief");var copy=JSON.parse(JSON.stringify(task()));copy.name=copy.name+" 副本";
-  briefTasks.splice(briefIdx+1,0,copy);briefSavedTasks.splice(briefIdx+1,0,null);briefIdx++;syncTaskUI();toast("已复制当前任务");
+  storeTaskMap();kkMarkEdit("brief");var copy=JSON.parse(JSON.stringify(task()));copy.name=copy.name+" 副本";
+  briefTasks.splice(briefIdx+1,0,copy);briefSavedTasks.splice(briefIdx+1,0,null);briefIdx++;loadTaskMap();syncTaskUI();toast("已复制当前任务");
 });
 $("#taskDelete").addEventListener("click",function(){
   if(briefTasks.length<=1){toast("至少保留一个简报任务");return}
@@ -2684,7 +2687,7 @@ $("#taskTimeBtn").addEventListener("click",function(){
   });
 });
 function saveBrief(){
-  briefSavedTasks[briefIdx]=JSON.stringify(task());
+  storeTaskMap();briefSavedTasks[briefIdx]=JSON.stringify(task());
   kkPending.brief=kkSnap({tasks:publishBriefTasks(),zones:zones});kkEdit.brief=false;briefDirtyCheck();
   if(kkConnected){kkMark("briefSave");toast("当前任务「"+(task().name||"未命名")+"」已保存，正在下发到机器人…（只保存当前任务，其他任务不受影响）")}
   else toast("当前任务已保存到本地，尚未连接服务器，未下发");
@@ -3432,7 +3435,7 @@ applyReal:function(d){
    if(!briefDirtyNow&&!kkPending.brief){
      if(remoteBrief.tasks.length){briefTasks=remoteBrief.tasks;briefIdx=Math.min(briefIdx,briefTasks.length-1);}
      if(c.briefing.zones&&!zoneEditing&&!pendingMap)zones=c.briefing.zones;
-     briefSavedTasks=briefTasks.map(function(t){return JSON.stringify(t)});kkEdit.brief=false;
+     briefSavedTasks=briefTasks.map(function(t){return JSON.stringify(t)});kkEdit.brief=false;if(task()&&!(task().zones||[]).length&&zones.length){task().zones=zones}loadTaskMap();
    }
    if(c.briefing.online_broadcast){var bc=c.briefing.online_broadcast;
      var remoteBc={guildId:bc.guildId||"",channelId:bc.channelId||"",roleIds:(bc.roleIds||[]).map(String),mode:bc.mode==="new"?"new":"refresh",refreshMin:bc.refreshMin||5,newMin:bc.newMin||60,dailyStats:bc.dailyStats!==false};
@@ -3478,7 +3481,7 @@ getSend:function(){return{guildId:draft.guildId||sendGuild,channelId:draft.chann
 getBc:function(){return{guildId:bcCfg.guildId,channelId:bcCfg.channelId}},
 isConnected:function(){return kkConnected},
 briefPreviewText:function(){var el=document.querySelector(".brief-prev");return el?el.innerText:""},
-briefTarget:function(){var t=task()||{};return{guildId:t.guildId,channelId:t.channelId,atMode:t.atMode||"none",roleId:t.atMode==="role"?(t.roleId||""):"",name:t.name||"",pool:poolZones().length,zones:zones.length}},
+briefTarget:function(){var t=task()||{};return{guildId:t.guildId,channelId:t.channelId,atMode:t.atMode||"none",roleId:t.atMode==="role"?(t.roleId||""):"",name:t.name||"",pool:poolZones().length,zones:zones.length,mapUrl:t.mapUrl||"",mapName:t.mapName||""}},
 addCmdRecord:function(o){return kkCmdAdd({id:o.id,kind:o.kind,at:o.at||Date.now(),target:kkCmdTarget(o.guildId,o.channelId),title:o.title||kkCmdLabels[o.kind]||"指令"})},
 failCmdRecord:function(id,reason){kkCmdFail(id,reason)},
 clearSendDraft:function(){/* 发送下发成功后不保留草稿：清标题/正文/页脚/表格/@全体，保留目标服务器频道与消息类型；校验拦截或下发失败不调用，内容保留 */
