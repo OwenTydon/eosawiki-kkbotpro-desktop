@@ -15,7 +15,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "oneClick": false
+      "oneClick": false,
+      "artifactName": "EOSA-KOOK-Bot-Pro-${version}-x64-Setup.${ext}"
     },
     "productName": "EOSA KOOK Bot Pro",
     "publish": [
@@ -27,11 +28,15 @@
       }
     ],
     "win": {
-      "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "artifactName": "EOSA-KOOK-Bot-Pro-${version}-${arch}.${ext}",
       "target": [
         "nsis",
         "portable"
-      ]
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "EOSA-KOOK-Bot-Pro-${version}-x64-Portable.${ext}"
     }
   },
   "dependencies": {
@@ -51,5 +56,6 @@
     "pack:win": "electron-builder --win --dir",
     "start": "electron ."
   },
-  "version": "0.1.1"
+  "version": "0.1.1",
+  "author": "EOSA WIKI"
 }

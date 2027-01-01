@@ -15,7 +15,9 @@ npm run check
 npm run dist:win
 ```
 
-Windows 打包为 NSIS 安装包 + Portable 便携版，输出到 `dist/`。
+Windows 打包为 NSIS 安装包 + Portable 便携版，输出到 `dist/`，文件名分别为 `EOSA-KOOK-Bot-Pro-<版本>-x64-Setup.exe` 与 `EOSA-KOOK-Bot-Pro-<版本>-x64-Portable.exe`。
+
+Linux 交叉打包（无 Wine 时）：先装 `nsis`（makensis），再运行 `bash scripts/build-windows-local.sh`，会生成安装版、便携版与 `dist/latest.yml`。
 
 ## 自动更新
 
