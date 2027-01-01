@@ -12,11 +12,14 @@
       "package.json"
     ],
     "nsis": {
-      "allowToChangeInstallationDirectory": true,
+      "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "oneClick": false,
-      "artifactName": "EOSA-KOOK-Bot-Pro-${version}-x64-Setup.${ext}"
+      "oneClick": true,
+      "artifactName": "EOSA-KOOK-Bot-Pro-${version}-x64-Setup.${ext}",
+      "perMachine": false,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
     },
     "productName": "EOSA KOOK Bot Pro",
     "publish": [
@@ -57,6 +60,6 @@
     "pack:win": "electron-builder --win --dir",
     "start": "electron ."
   },
-  "version": "0.1.3",
+  "version": "0.1.4",
   "author": "EOSA WIKI"
 }

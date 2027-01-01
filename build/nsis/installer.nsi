@@ -1,5 +1,6 @@
 Unicode True
 !include "MUI2.nsh"
+!include "LogicLib.nsh"
 !ifndef VERSION
   !define VERSION "0.1.1"
 !endif
@@ -12,6 +13,8 @@ Unicode True
 Name "EOSA KOOK Bot Pro"
 OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\EOSA KOOK Bot Pro"
+; 更新时复用上次安装路径（原路径覆盖，不弹目录选择）
+InstallDirRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\EOSA KOOK Bot Pro" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 VIProductVersion "${VERSION}.0"
@@ -38,6 +41,10 @@ Section "Install"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\EOSA KOOK Bot Pro" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\EOSA KOOK Bot Pro" "Publisher" "EOSA WIKI"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\EOSA KOOK Bot Pro" "InstallLocation" "$INSTDIR"
+  ${If} ${Silent}
+    ; 静默更新：装完直接拉起新版，全程不弹 Setup 窗口
+    Exec '"$INSTDIR\EOSA KOOK Bot Pro.exe"'
+  ${EndIf}
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\EOSA KOOK Bot Pro" "UninstallString" "$\"$INSTDIR\Uninstall.exe$\""
 SectionEnd
 Section "Uninstall"
