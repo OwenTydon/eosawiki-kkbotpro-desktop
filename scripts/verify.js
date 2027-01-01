@@ -178,7 +178,7 @@ if(html.includes('Tesseract.recognize(kkOcrVariant')){console.error('ocr without
 console.log('verify v0.1.11 map recognition timeout/isolation ok');
 
 // 防回归 v0.1.11：分区编辑卡区名完整换行、南北开关与删除各一行对齐
-for(const k of ['zone-grid-edit','zone-edit','pz-name','pz-part','pz-del','data-pz-part-btn','minmax(196px,1fr)']){
+for(const k of ['zone-grid-edit','zone-edit','pz-name','pz-part','pz-del','data-pz-part-btn','minmax(220px,1fr)']){
   if(!html.includes(k)){console.error('zone edit card layout missing',k);process.exit(1)}}
 console.log('verify v0.1.11 zone edit card layout ok');
 
@@ -191,3 +191,9 @@ console.log('verify v0.1.11 generic zone codes ok');
 for(const k of ['kkCleanZoneName','待手动填写','manualName','英文乱码已滤掉不填入','还有区域待手动填写区名']){
   if(!html.includes(k)){console.error('zone name garble filter missing',k);process.exit(1)}}
 console.log('verify v0.1.12 zone name garble filter ok');
+
+// 防回归 v0.1.12：编辑输入框无滚动条无缩放图标挡字，地区名完整不压缩
+for(const k of ['resize:none;overflow:hidden;scrollbar-width:none','.pz-name::-webkit-scrollbar{display:none','minmax(220px,1fr)','min-height:72px']){
+  if(!html.includes(k)){console.error('zone name input layout missing',k);process.exit(1)}}
+if(html.includes('.zone-edit .pz-name{width:100%;box-sizing:border-box;resize:vertical')){console.error('pz-name resize handle back');process.exit(1)}
+console.log('verify v0.1.12 zone name input no-scrollbar ok');
