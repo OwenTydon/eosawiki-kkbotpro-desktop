@@ -1452,6 +1452,8 @@ var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelect
    面板所有文案、倒计时、信标都按这里的当前值显示——现在 60 拉 20 回就显示 60/20，
    服务器改成 5 拉 1 回就显示 5/1，不写死在文案里 */
 var linkRates={scan:15,online:30,pull:60,push:20};
+/* renderLive 在主页实时链路子作用域里赋值，applyReal 在外层调用，必须先在外层声明，否则连接时抛 renderLive is not defined */
+var renderLive=null;
 /* 对接两轮的剩余秒数（与 linkRates 同步缩放，改频率时保持本轮进度比例） */
 var linkDownLeft=60,linkUpLeft=20;
 var toastT=null;
@@ -3072,7 +3074,7 @@ setInterval(function(){
       if(el.dataset.plain!==v){el.dataset.plain=v;el.innerHTML="还剩 <b>"+v+"</b> 秒"}
     }
   }
-  function renderLive(){
+  renderLive=function(){
     var now=Date.now(),dt=(now-lastT)/1000;lastT=now;
     linkDownLeft-=dt;linkUpLeft-=dt;
     while(linkDownLeft<=0){linkDownLeft+=linkRates.pull;downFlash=arrive("#liveDownNode",linkRates.pull,"down")}
@@ -3096,7 +3098,7 @@ setInterval(function(){
     $("#scanCd").textContent=scanLeft;$("#scanBar").style.width=(scanLeft/linkRates.scan*100)+"%";
     $("#onlineCd").textContent=onlineLeft;$("#onlineBar").style.width=(onlineLeft/linkRates.online*100)+"%";
     if(!rollBusy)paintRoll();
-  }
+  };
   paintRoll();
   renderLive();
   setInterval(renderLive,200);

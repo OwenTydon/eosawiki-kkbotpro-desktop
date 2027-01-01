@@ -80,3 +80,8 @@ if(html.includes('guildById')){console.error('guildById undefined');process.exit
 if(!html.includes('var sendGuild="",sendChannel=""')){console.error('sendGuild declared missing');process.exit(1)}
 if(!adapter.includes('left:0;right:0;margin-inline:auto')||adapter.includes('translateX(-50%) translateY')){console.error('token bar centering missing');process.exit(1)}
 console.log('verify guildById + token bar center ok');
+
+// 防回归 v0.1.6：renderLive 外层先声明，子作用域赋值，applyReal 调用不抛未定义
+if(!html.includes('var renderLive=null;')||!html.includes('renderLive=function(){')){console.error('renderLive scope fix missing');process.exit(1)}
+if(html.includes('function renderLive(){')){console.error('renderLive nested-only definition back');process.exit(1)}
+console.log('verify renderLive scope ok');
