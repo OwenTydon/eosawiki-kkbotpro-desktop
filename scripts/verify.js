@@ -140,3 +140,6 @@ if(html.includes('stTag[r.st]+"</div>"')||html.includes('status:r.status==="pass
 console.log('verify v0.1.9 wl chinese status ok');
 if(html.includes('id="taskPauseBtn"')||!html.includes('class="switch" id="taskPauseSw"')){console.error('pause switch missing');process.exit(1)}
 console.log('verify pause switch ok');
+for(const k of ['ensureTaskIds','copy.id="task-"','id:"task-"']){
+  if(!html.includes(k)){console.error('task stable id missing',k);process.exit(1)}}
+console.log('verify per-task schedule id ok');
