@@ -3478,7 +3478,7 @@ getSend:function(){return{guildId:draft.guildId||sendGuild,channelId:draft.chann
 getBc:function(){return{guildId:bcCfg.guildId,channelId:bcCfg.channelId}},
 isConnected:function(){return kkConnected},
 briefPreviewText:function(){var el=document.querySelector(".brief-prev");return el?el.innerText:""},
-briefTarget:function(){var t=task()||{};return{guildId:t.guildId,channelId:t.channelId,roleId:t.roleId||"",name:t.name||"",pool:poolZones().length,zones:zones.length}},
+briefTarget:function(){var t=task()||{};return{guildId:t.guildId,channelId:t.channelId,atMode:t.atMode||"none",roleId:t.atMode==="role"?(t.roleId||""):"",name:t.name||"",pool:poolZones().length,zones:zones.length}},
 addCmdRecord:function(o){return kkCmdAdd({id:o.id,kind:o.kind,at:o.at||Date.now(),target:kkCmdTarget(o.guildId,o.channelId),title:o.title||kkCmdLabels[o.kind]||"指令"})},
 failCmdRecord:function(id,reason){kkCmdFail(id,reason)},
 clearSendDraft:function(){/* 发送下发成功后不保留草稿：清标题/正文/页脚/表格/@全体，保留目标服务器频道与消息类型；校验拦截或下发失败不调用，内容保留 */
