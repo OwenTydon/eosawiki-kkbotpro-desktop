@@ -31,11 +31,58 @@
   if (checkBtn) checkBtn.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); doCheck(); }, true);
   document.querySelectorAll('[data-check]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); doCheck(); }, true));
   // 更新弹窗：真实版本/说明填入原弹窗，立即更新走真实下载，下载完走重启安装
+  // 更新说明分段渲染：Markdown/纯文本都拆成标题、段落、编号卡片，绝不挤成一团
+  function renderNotes(raw) {
+    const box = $('updNotes'); if (!box) return;
+    box.textContent = '';
+    let text = String(raw || '').replace(/\r\n?/g, '\n')
+      .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
+      .replace(/<li[^>]*>/gi, '\n- ').replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    if (!/\n\s*\n/.test(text.trim())) {
+      text = text.replace(/\s+(?=(?:修复与改进|新功能|改进|修复|下载说明|升级建议|自检|未实测)[：:])/g, '\n\n')
+                 .replace(/\s+(?=\d+[.、]\s*[\u4e00-\u9fff])/g, '\n');
+    }
+    const inline = (parent, str) => {
+      String(str).split(/(\*\*[^*]+\*\*|`[^`]+`)/g).forEach(part => {
+        if (!part) return;
+        if (part.startsWith('**') && part.endsWith('**')) { const b = document.createElement('b'); b.textContent = part.slice(2, -2); parent.appendChild(b); }
+        else if (part.startsWith('`') && part.endsWith('`')) { const c = document.createElement('code'); c.textContent = part.slice(1, -1); parent.appendChild(c); }
+        else parent.appendChild(document.createTextNode(part.replace(/\*\*/g, '')));
+      });
+    };
+    let sec = null, list = null, secIdx = 0;
+    const newSec = title => {
+      sec = document.createElement('section'); sec.className = 'rn-sec'; sec.style.setProperty('--i', secIdx++);
+      if (title) { const h = document.createElement('h3'); h.className = 'rn-h'; inline(h, title); sec.appendChild(h); }
+      box.appendChild(sec); list = null;
+    };
+    const addPara = str => { if (!sec) newSec(''); const p = document.createElement('p'); p.className = 'rn-p'; inline(p, str); sec.appendChild(p); list = null; };
+    const addItem = (num, str) => {
+      if (!sec) newSec('');
+      if (!list) { list = document.createElement('ul'); list.className = 'rn-list'; sec.appendChild(list); }
+      const li = document.createElement('li'); li.className = 'rn-li';
+      const n = document.createElement('span'); n.className = 'rn-n'; n.textContent = num || '✓'; li.appendChild(n);
+      const body = document.createElement('span'); inline(body, str); li.appendChild(body); list.appendChild(li);
+    };
+    text.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+      let m;
+      if ((m = line.match(/^#{1,6}\s+(.*)$/))) newSec(m[1].replace(/\*\*/g, ''));
+      else if ((m = line.match(/^[-*•]\s+(.*)$/))) addItem('', m[1]);
+      else if ((m = line.match(/^(\d+)[.、)]\s*(.*)$/))) addItem(m[1], m[2]);
+      else if (/^(修复与改进|新功能|改进|修复|下载说明|升级建议|自检|未实测)[：:]?$/.test(line)) newSec(line.replace(/[：:]$/, ''));
+      else if ((m = line.match(/^(修复与改进|新功能|改进|修复|下载说明|升级建议|自检|未实测)[：:]\s*(.+)$/))) { newSec(m[1]); addPara(m[2]); }
+      else addPara(line);
+    });
+    if (!box.children.length) { const d = document.createElement('div'); d.className = 'rn-empty'; d.textContent = '本版更新说明暂未提供，点「立即更新」即可升级。'; box.appendChild(d); }
+    box.scrollTop = 0;
+  }
+
   const updNow = $('updNow');
   if (updNow) updNow.addEventListener('click', async e => {
     e.preventDefault(); e.stopImmediatePropagation();
     if (updateState === 'downloaded') { await window.kkDesktop.installUpdate(); return; }
-    updNow.textContent = '下载中…'; updNow.disabled = true;
+    updNow.textContent = '后台下载中…'; updNow.disabled = true;
     try { await window.kkDesktop.downloadUpdate(); }
     catch (_) { updNow.textContent = '立即更新'; updNow.disabled = false; setCheck('下载失败'); }
   }, true);
@@ -46,11 +93,10 @@
     if (!data) return;
     updateState = data.state;
     if (data.state === 'available') {
-      setCheck(`新版 v${data.version}`); const lv=$('latestVer'); if(lv)lv.textContent='v'+data.version+' 可更新'; const lc=$('lastCheck'); if(lc)lc.textContent='刚刚'; const vl=$('updVerLine'); if(vl)vl.textContent='发现新版本 v'+data.version+'，点立即更新下载安装。';
+      setCheck(`新版 v${data.version}`); const lv=$('latestVer'); if(lv)lv.textContent='v'+data.version+' 可更新'; const lc=$('lastCheck'); if(lc)lc.textContent='刚刚'; const vl=$('updVerLine'); if(vl){vl.textContent='';const pill=document.createElement('span');pill.className='ver-pill';pill.textContent='v'+data.version;vl.appendChild(pill);vl.appendChild(document.createTextNode('已准备好，点「立即更新」后台静默安装，不弹安装窗口。'));}
       ['updDot', 'navUpd', 'sideUpd'].forEach(id => { const el = $(id); if (el) el.style.display = ''; });
       const t = $('updTitle'); if (t) t.textContent = `发现新版本 v${data.version}`;
-      const notes = $('updNotes') || document.querySelector('#updMask .upd-notes, #updMask p');
-      if (notes && data.notes) notes.textContent = String(data.notes).replace(/<[^>]+>/g, '');
+      renderNotes(data.notes);
       const mask = $('updMask'); if (mask) mask.classList.add('on');
     }
     if (data.state === 'latest') { setCheck('已是最新'); const lv=$('latestVer'); if(lv)lv.textContent='v'+(data.version||'')+'（已是最新）'; const lc=$('lastCheck'); if(lc)lc.textContent='刚刚'; }
@@ -62,11 +108,14 @@
       if (txt) txt.textContent = `正在下载更新包… ${data.percent || 0}%`;
     }
     if (data.state === 'downloaded') {
-      setCheck('重启安装');
-      const txt = $('dlTxt'); if (txt) txt.textContent = '下载完成，点立即更新重启安装';
-      if (updNow) { updNow.textContent = '重启安装'; updNow.disabled = false; }
-      const acts = $('updActions'); if (acts) acts.style.display = 'flex';
+      setCheck('后台安装中…');
+      const txt = $('dlTxt'); if (txt) txt.textContent = '下载完成，正在后台静默安装到原路径，不弹安装窗口，装完自动重启…';
+      const bar = $('dlBar'); if (bar) bar.style.width = '100%';
+      if (updNow) { updNow.textContent = '后台安装中…'; updNow.disabled = true; }
+      const acts = $('updActions'); if (acts) acts.style.display = 'none';
+      const wrap = $('dlWrap'); if (wrap) wrap.style.display = 'block';
       const mask = $('updMask'); if (mask) mask.classList.add('on');
+      if (!window.__kkSilentInstalling) { window.__kkSilentInstalling = true; setTimeout(() => window.kkDesktop.installUpdate().catch(() => { window.__kkSilentInstalling = false; }), 600); }
     }
     if (data.state === 'error') setCheck('检查失败');
   });

@@ -28,6 +28,7 @@ function sendUpdate(state, extra = {}) { win?.webContents.send('update:status', 
 if (autoUpdater) {
   // 内置公开只读更新源：仓库公开后无需令牌即可读 Release 的 latest.yml
   try { autoUpdater.setFeedURL({ provider: 'github', owner: 'OwenTydon', repo: 'eosawiki-kkbotpro-desktop', releaseType: 'release' }); } catch (_) {}
+  autoUpdater.autoInstallOnAppQuit = false; // 只在用户点一键更新、下载完成后静默安装
   autoUpdater.on('checking-for-update', () => sendUpdate('checking'));
   autoUpdater.on('update-available', info => sendUpdate('available', { version: info.version, notes: info.releaseNotes || '' }));
   autoUpdater.on('update-not-available', info => sendUpdate('latest', { version: info.version }));
@@ -48,7 +49,8 @@ ipcMain.handle('update:check', async () => {
   catch (err) { return { state: 'error', message: String(err?.message || err) }; }
 });
 ipcMain.handle('update:download', async () => { if (autoUpdater && app.isPackaged) await autoUpdater.downloadUpdate(); return true; });
-ipcMain.handle('update:install', () => { if (autoUpdater && app.isPackaged) autoUpdater.quitAndInstall(); return true; });
+// 静默后台原路径更新：不弹 Setup，装完自动重启
+ipcMain.handle('update:install', () => { if (autoUpdater && app.isPackaged) autoUpdater.quitAndInstall(true, true); return true; });
 ipcMain.handle('app:version', () => app.getVersion());
 let kook = null;
 function ensureKook() {

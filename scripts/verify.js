@@ -46,3 +46,13 @@ console.log('verify brief pause ok');
 
 if(!html.includes('rec-sticky-group')||html.includes('.rec-card{position:sticky')){console.error('rec sticky group missing');process.exit(1)}
 console.log('verify rec sticky group ok');
+
+// 防回归：更新说明分段渲染 + 静默原路径更新不弹 Setup
+if(!html.includes('id="upd-polish"')||!html.includes('rn-sec')||!html.includes('rn-li')||!html.includes('updPop')){console.error('update notes polish missing');process.exit(1)}
+if(!adapter.includes('renderNotes')||adapter.includes("notes.textContent = String(data.notes)")){console.error('update notes renderer missing');process.exit(1)}
+if(!main.includes('quitAndInstall(true, true)')){console.error('silent install missing');process.exit(1)}
+console.log('verify update notes segmented + silent install ok');
+
+// 防回归：talkGuild 必须先声明再赋值
+if(!html.includes('var talkGuild=""')){console.error('talkGuild declared missing');process.exit(1)}
+console.log('verify talkGuild declared ok');
