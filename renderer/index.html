@@ -1735,10 +1735,10 @@ startDots();
 /* 心跳只显示真实回传，未连接时保持 — */
 
 /* ===== 正式版功能逻辑（桌面预览版，内存数据） ===== */
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function pad2(n){return("0"+n).slice(-2)}
-function fmtClock(ts){var d=new Date(ts);return pad2(d.getHours())+":"+pad2(d.getMinutes())+":"+pad2(d.getSeconds())}
-function fmtDay(ts){var d=new Date(ts);return(d.getMonth()+1)+"月"+d.getDate()+"日 "+fmtClock(ts)}
+function esc(s){var v=String(s==null?"":s);if(v==="undefined"||v==="null"||v==="NaN")v="";return v.replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function pad2(n){n=Number(n);return isFinite(n)?("0"+n).slice(-2):"00"}
+function fmtClock(ts){var d=new Date(ts);if(!isFinite(d.getTime()))return"时间未知";return pad2(d.getHours())+":"+pad2(d.getMinutes())+":"+pad2(d.getSeconds())}
+function fmtDay(ts){var d=new Date(ts);if(!isFinite(d.getTime()))return"时间未知";return(d.getMonth()+1)+"月"+d.getDate()+"日 "+fmtClock(ts)}
 function growBars(){requestAnimationFrame(function(){$$(".bar i").forEach(function(b){if(b.dataset.w)b.style.width=b.dataset.w})})}
 function bindSwitch(id,initial,onChange){var el=$(id);if(!el)return{get:function(){return initial},set:function(){}};
   var v=!!initial;function paint(){el.classList.toggle("on",v)}paint();
@@ -2628,7 +2628,7 @@ syncTaskUI();renderBriefRecords();tickBrief();setInterval(tickBrief,1000);
 /* ===== 白名单审核 ===== */
 var wlCfg={enabled:false,testMode:false,guildId:"",channelId:"",authRoles:[],fallbackRole:"",txUrl:"",txUser:"",txTested:false};
 var wlRecords=[];
-var stTag={wait:'<span class="tag tag-a">待人工</span>',pass:'<span class="tag tag-g">已通过</span>',rej:'<span class="tag tag-r">已拒绝</span>',test:'<span class="tag tag-b">测试记录</span>',fail:'<span class="tag tag-r">处理失败</span>'};
+var stTag={wait:'<span class="tag tag-a">待人工</span>',pass:'<span class="tag tag-g">已通过</span>',rej:'<span class="tag tag-r">已拒绝</span>',test:'<span class="tag tag-b">测试记录</span>',fail:'<span class="tag tag-r">处理失败</span>',hist:'<span class="tag">历史记录</span>',unknown:'<span class="tag">状态未知</span>'};
 var curFilter="all",wlBaseline=null,reviewOn=false;
 /* 方案一最新版：纵向匀速不停循环。同一份记录渲染两组首尾相接，轨道平移 -50% 无缝回到起点；
    时长按内容高度换算（约 30px/秒），条数变多变少速度都不变；一屏放得下就不循环 */
@@ -2647,9 +2647,10 @@ function syncRecLoop(){
 }
 function renderRecs(){
   var q=($("#recSearch").value||"").trim();
-  var list=wlRecords.filter(function(r){return(curFilter==="all"||r.st===curFilter)&&(!q||(r.name+r.code+r.role).indexOf(q)>-1)});
+  var list=wlRecords.filter(function(r){return(curFilter==="all"||r.st===curFilter)&&(!q||((r.name||"")+(r.code||"")+(r.role||"")).indexOf(q)>-1)});
   var rows=list.map(function(r){
-    return '<div class="rec"><span class="ava" style="background:'+r.color+'">'+esc(r.name.slice(-2))+'</span><div><b>'+esc(r.name)+'</b> <span style="color:var(--faint);font-size:12px">识别码 '+esc(r.code)+"</span><p>申请 "+esc(r.role)+" · "+r.time+" · "+esc(r.note)+"</p></div>"+stTag[r.st]+"</div>";
+    var name=r.name||"未知申请人";
+    return '<div class="rec"><span class="ava" style="background:'+(r.color||"#22c98d")+'">'+esc(name.slice(-2))+'</span><div><b>'+esc(name)+'</b> <span style="color:var(--faint);font-size:12px">识别码 '+esc(r.code||"未填")+"</span><p>申请 "+esc(r.role||"未填身份组")+" · "+esc(r.time||"时间未知")+(r.note?" · "+esc(r.note):"")+"</p></div>"+(stTag[r.st]||stTag.unknown)+"</div>";
   }).join("");
   $("#recList").innerHTML=list.length
     ?'<div class="rec-track"><div class="rec-group">'+rows+'</div><div class="rec-group" aria-hidden="true">'+rows+"</div></div>"
@@ -3306,8 +3307,10 @@ applyReal:function(d){
   refreshDirectory(false);}
  if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;
   if(kkCred.bridge.filled){kkCred.bridge.ok=true;kkCred.bridge.msg="已有服务器返回数据";renderCredStatus();}players=(o.players||[]).map(function(p){return{name:p.name||p.role_name||"未知角色",dept:p.job||p.dept||"",rank:p.rank||"",duty:!!p.duty,loginMin:p.online_min||p.login_min||0,color:"#22c98d"}});}
- if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind,text:e.text,ok:e.ok!==false}});kkCmdApplyEvents(botEvents);
-  wlRecords=(st.wl_records||[]).map(function(r){return{name:r.name,username:r.username,code:r.code||"",role:r.role,at:(r.at||0)*1000,status:r.status==="passed"?"pass":r.status==="rejected"?"reject":r.status==="history"?"wait":"wait",detail:r.detail||""}});
+ if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind||"动态",text:e.text||"",ok:e.ok!==false}});kkCmdApplyEvents(botEvents);
+  wlRecords=(st.wl_records||[]).map(function(r){var stMap={passed:"pass",rejected:"rej",history:"hist",manual:"wait",pending:"wait",test:"test",failed:"fail"};
+    return{name:r.name||r.applicant||r.username||"未知申请人",code:r.code||"",role:r.role||"",color:"#22c98d",
+      time:r.at?fmtDay(r.at*1000):"时间未知",note:r.detail||"",st:stMap[r.status]||"unknown"}});
   if(st.bot){var bs=document.getElementById("botState");if(bs)bs.textContent=st.bot.online?"机器人在线":"机器人离线";}
  }
  if(d.config){var c=d.config;var remoteAt=((c.version||c.updated_at||0)*1000)||0;
