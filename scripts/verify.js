@@ -181,3 +181,8 @@ console.log('verify v0.1.11 map recognition timeout/isolation ok');
 for(const k of ['zone-grid-edit','zone-edit','pz-name','pz-part','pz-del','data-pz-part-btn','minmax(196px,1fr)']){
   if(!html.includes(k)){console.error('zone edit card layout missing',k);process.exit(1)}}
 console.log('verify v0.1.11 zone edit card layout ok');
+
+// 防回归 v0.1.11：图例编码通用化，数字/字母数字/组合原样识别，不写死词库
+for(const k of ['kkParseLegendZones','编码不限字母/数字/组合','可能没认全','手动补']){
+  if(!html.includes(k)){console.error('generic zone codes missing',k);process.exit(1)}}
+console.log('verify v0.1.11 generic zone codes ok');
