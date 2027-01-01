@@ -17,7 +17,16 @@
   const checkTxt = $('checkTxt');
   const setCheck = t => { if (checkTxt) checkTxt.textContent = t; };
   let updateState = 'idle';
+  let manualCheck = false, lastPoppedVersion = '', popupEnabled = true;
+  window.kkDesktop.getConfig().then(cfg => { popupEnabled = !cfg || !cfg.updates || cfg.updates.popup !== false; }).catch(() => {});
+  function openUpdPopup(isNew) {
+    const mask = $('updMask'); if (!mask) return;
+    mask.classList.remove('on', 'closing', 'upd-new'); void mask.offsetWidth; // 重启动画，每次弹窗都播入场
+    if (isNew) mask.classList.add('upd-new');
+    mask.classList.add('on');
+  }
   async function doCheck() {
+    manualCheck = true;
     setCheck('检查中…');
     try {
       const r = await window.kkDesktop.checkUpdate();
@@ -105,9 +114,19 @@
       ['updDot', 'navUpd', 'sideUpd'].forEach(id => { const el = $(id); if (el) el.style.display = ''; });
       const t = $('updTitle'); if (t) t.textContent = `发现新版本 v${data.version}`;
       renderNotes(data.notes);
-      const mask = $('updMask'); if (mask) mask.classList.add('on');
+      // 有新版才自动弹窗（尊重弹窗开关；同一版本自动只弹一次，手动检查可再弹）
+      if (popupEnabled && (manualCheck || lastPoppedVersion !== data.version)) { lastPoppedVersion = data.version; openUpdPopup(true); }
+      else if (window.__kkBridge && window.__kkBridge.toast) window.__kkBridge.toast(`发现新版本 v${data.version}，点检查更新查看`);
+      manualCheck = false;
     }
-    if (data.state === 'latest') { setCheck('已是最新'); const lv=$('latestVer'); if(lv)lv.textContent='v'+(data.version||'')+'（已是最新）'; const lc=$('lastCheck'); if(lc)lc.textContent='刚刚'; }
+    if (data.state === 'latest') {
+      // 已是最新绝不弹窗：按钮绿光轻闪区分；只有手动检查才轻提示，自动检查静默
+      setCheck('已是最新 ✓'); const lv=$('latestVer'); if(lv)lv.textContent='v'+(data.version||'')+'（已是最新）'; const lc=$('lastCheck'); if(lc)lc.textContent='刚刚';
+      ['updDot', 'navUpd', 'sideUpd'].forEach(id => { const el = $(id); if (el) el.style.display = 'none'; });
+      const cb = $('checkBtn'); if (cb) { cb.classList.remove('kk-latest-flash'); void cb.offsetWidth; cb.classList.add('kk-latest-flash'); }
+      if (manualCheck && window.__kkBridge && window.__kkBridge.toast) window.__kkBridge.toast('已是最新版本 v' + (data.version || ''));
+      manualCheck = false;
+    }
     if (data.state === 'downloading') {
       setCheck(`下载 ${data.percent || 0}%`);
       const bar = $('dlBar'), txt = $('dlTxt'), wrap = $('dlWrap'), acts = $('updActions');
@@ -122,7 +141,7 @@
       if (updNow) { updNow.textContent = '后台安装中…'; updNow.disabled = true; }
       const acts = $('updActions'); if (acts) acts.style.display = 'none';
       const wrap = $('dlWrap'); if (wrap) wrap.style.display = 'block';
-      const mask = $('updMask'); if (mask) mask.classList.add('on');
+      openUpdPopup(false);
       if (!window.__kkSilentInstalling) { window.__kkSilentInstalling = true; setTimeout(() => window.kkDesktop.installUpdate().catch(() => { window.__kkSilentInstalling = false; }), 600); }
     }
     if (data.state === 'error') setCheck('检查失败');
@@ -299,13 +318,24 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
   }
   function hook(id, fn) {
     var el = document.getElementById(id);
-    if (el) el.addEventListener('click', function () { setTimeout(function () { fn().catch(function (e) { toast('真实下发失败：' + (e.message || e)); }); }, 60); });
+    if (el) el.addEventListener('click', function () {
+      setTimeout(function () {
+        // 只认界面校验通过后打的标记（kkMark）：校验被拦截时绝不下发；未连接时界面已提示，这里不重复报
+        var a = window.__kkAction;
+        if (!connected || !a || (a.id !== id && !(id === 'briefSaveTop' && a.id === 'briefSave')) || Date.now() - a.at > 3000) return;
+        window.__kkAction = null;
+        fn().catch(function (e) { toast('真实下发失败：' + String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': Error: /, '')); });
+      }, 60);
+    });
   }
   hook('wlSave', async function () { await publish(); toast('白名单配置已真实下发，机器人秒级收到'); });
   hook('bcSave', async function () { await publish(); toast('播报配置已真实下发'); });
+  hook('dirRefresh', async function () { var ok = await connect(); if (ok) toast('名单已真实刷新'); });
   hook('sendBtn', async function () {
     var s = window.__kkBridge.getSend();
     if (!s.channelId) { toast('先选择真实频道'); return; }
+    if (s.type === 'table' && s.table) s.body = [s.table.head.join(' | ')].concat(s.table.rows.map(function (r) { return r.join(' | '); })).join('\n');
+    if (s.atAll) s.body = '(met)all(met) ' + (s.body || '');
     var card = [{ type: 'card', theme: 'secondary', color: s.color || '#22c98d', size: 'lg', modules: [] }];
     if (s.title) card[0].modules.push({ type: 'header', text: { type: 'plain-text', content: s.title } });
     if (s.body) card[0].modules.push({ type: 'section', text: { type: 'kmarkdown', content: s.body } });
@@ -313,6 +343,38 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     await window.kkDesktop.kookSend(s.channelId, 10, JSON.stringify(card));
     toast('已真实发送到所选频道');
   });
+  hook('briefSave', async function () { await publish(); toast('简报任务已真实下发，机器人秒级收到'); });
+  hook('briefSaveTop', async function () { await publish(); toast('简报任务已真实下发，机器人秒级收到'); });
+  hook('syncNow', async function () { await publish(); await refreshTalk(); toast('设置已真实同步到机器人'); });
+  hook('botStatusBtn', async function () { await refreshTalk(); toast('机器人状态已刷新'); });
+  hook('scanNow', async function () { await refreshTalk(); toast('扫描完成，审核记录已刷新'); });
+  hook('wlReload', async function () { await refreshTalk(); toast('配置和日志已重新读取'); });
+  hook('onlineNow', async function () { await refreshTalk(); toast('在线名单已刷新'); });
+  hook('bcSendNow', async function () {
+    var bc = window.__kkBridge.getBc();
+    if (!bc.channelId) { toast('先在播报设置里选择发送频道'); return; }
+    var title = (document.getElementById('cardTitle') || {}).textContent || '在线状态';
+    var body = (document.getElementById('cardBody') || {}).innerText || '暂无玩家在线';
+    var card = [{ type: 'card', theme: 'secondary', color: '#22c98d', size: 'lg', modules: [
+      { type: 'header', text: { type: 'plain-text', content: title } },
+      { type: 'section', text: { type: 'kmarkdown', content: body } },
+    ] }];
+    await window.kkDesktop.kookSend(bc.channelId, 10, JSON.stringify(card));
+    toast('状态卡已真实发送到所选频道');
+  });
+  // Talk 频道切换：界面选好后同步到适配层，后续同步/下发都走新频道
+  document.addEventListener('kk-talk-change', function (e) {
+    if (!e.detail || !e.detail.channelId) return;
+    talkChannel = e.detail.channelId;
+    publish().then(refreshTalk).then(function () { toast('同步频道已切换并下发，机器人秒级收到'); })
+      .catch(function (err) { toast('同步频道下发失败：' + ((err && err.message) || err)); });
+  });
+  // txAdmin 测试登录走真实接口（填写即连接：验证并加密保存）
+  window.__kkTxTest = async function (url, user, pass) {
+    var r = await window.kkDesktop.settingsSave({ txUrl: url, txUser: user, txPass: pass });
+    if (window.__kkBridge) window.__kkBridge.setTx(r.txUrl, r.txUser, !!(r.tx && r.tx.ok));
+    return r.tx || { ok: false, message: '未返回测试结果' };
+  };
   hook('briefNow', async function () {
     var t = window.__kkBridge.briefTarget();
     var txt = window.__kkBridge.briefPreviewText();
