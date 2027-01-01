@@ -621,7 +621,16 @@ body.light .rec-card.is-stuck{box-shadow:0 22px 44px rgba(30,50,80,.24),0 0 0 1p
 .zone{position:relative;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;transition:.3s var(--spring);overflow:hidden}
 .zone:hover,.zone:focus-visible{transform:translateY(-3px) scale(1.02);border-color:var(--green);box-shadow:0 0 0 3px rgba(34,201,141,.16),0 14px 26px rgba(0,0,0,.24)}
 .zone .zc{font-size:22px;font-weight:900;line-height:1}
-.zone .zn{display:block;font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.4;transition:.3s var(--spring)}
+.zone .zn{display:block;font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.4;transition:.3s var(--spring);word-break:break-word;overflow-wrap:anywhere;white-space:normal}
+.zone-grid-edit{grid-template-columns:repeat(auto-fill,minmax(196px,1fr));align-items:stretch}
+.zone-edit{display:flex;flex-direction:column;gap:8px;overflow:visible}
+.zone-edit .pz-name{width:100%;box-sizing:border-box;resize:vertical;min-height:52px;line-height:1.45;white-space:normal;word-break:break-word}
+.zone-edit .pz-row{width:100%;box-sizing:border-box}
+.zone-edit .pz-part{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+.zone-edit .pz-part button{width:100%;padding:8px 0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sub);cursor:pointer;font-weight:700}
+.zone-edit .pz-part button.on{background:var(--acc,#22c98d);color:#06251a;border-color:transparent}
+.zone-edit .pz-del{width:100%;margin-top:auto}
+.zone input[data-zone-name]{width:100%;box-sizing:border-box;margin-top:6px}
 .zone:hover .zn{transform:translateY(-2px);color:var(--ink)}
 .zone .zm{display:block;font-size:10.5px;color:var(--faint);margin-top:4px;opacity:0;transform:translateY(4px);transition:.3s var(--spring)}
 .zone:hover .zm,.zone.focus .zm{opacity:1;transform:none}
@@ -2419,12 +2428,14 @@ function renderPending(){
   if(!pendingMap){area.innerHTML="";return}
   area.innerHTML='<div class="warnbox" style="margin-top:13px"><b>待确认</b>：新规划图「'+esc(pendingMap.name)+'」当前有 '+pendingMap.zones.length+' 个区域，确认后才生效；识别结果可直接改，改完再确认。</div>'
     +(pendingMap.error?'<div class="warnbox" style="margin-top:9px"><b>识别未完成</b>：'+esc(pendingMap.error)+'。当前巡逻池不会被清空；可点重新识别、换清晰原图重传，或在下方手动添加。<div style="margin-top:9px"><button class="btn btn-p btn-sm" id="mapRetry">重新识别这张图</button></div></div>':"")
-    +'<div class="zone-grid">'+pendingMap.zones.map(function(z){
-      return '<div class="zone"><span class="zc">'+z.id+'</span>'
-      +'<input class="inp" data-pz-name="'+z.id+'" value="'+esc(z.name||"")+'" placeholder="具体巡逻区名" style="margin-top:6px" aria-label="'+z.id+'区具体巡逻区名">'
-      +'<div style="display:flex;gap:6px;margin-top:6px"><select class="inp" data-pz-part="'+z.id+'" style="flex:1" aria-label="'+z.id+'区南北"><option value="north"'+(z.part==="north"?" selected":"")+'>北部</option><option value="south"'+(z.part!=="north"?" selected":"")+'>南部</option></select>'
-      +'<input class="inp" data-pz-jurs="'+z.id+'" value="'+esc((z.jurs||[]).join("/"))+'" placeholder="辖区" style="flex:1" aria-label="'+z.id+'区辖区"></div>'
-      +'<button class="mini-btn danger" data-pending-del="'+z.id+'" style="margin-top:8px">删除区域</button></div>'}).join("")+"</div>"
+    +'<div class="zone-grid zone-grid-edit">'+pendingMap.zones.map(function(z){
+      return '<div class="zone zone-edit"><span class="zc">'+z.id+'</span>'
+      +'<textarea class="inp pz-name" data-pz-name="'+z.id+'" rows="2" placeholder="具体巡逻区名" aria-label="'+z.id+'区具体巡逻区名">'+esc(z.name||"")+'</textarea>'
+      +'<div class="pz-part pz-row" data-pz-part="'+z.id+'" data-value="'+(z.part==="north"?"north":"south")+'" role="group" aria-label="'+z.id+'区南北">'
+      +'<button type="button" data-pz-part-btn="north" class="'+(z.part==="north"?"on":"")+'">北部</button>'
+      +'<button type="button" data-pz-part-btn="south" class="'+(z.part!=="north"?"on":"")+'">南部</button></div>'
+      +'<input class="inp pz-row" data-pz-jurs="'+z.id+'" value="'+esc((z.jurs||[]).join("/"))+'" placeholder="辖区" aria-label="'+z.id+'区辖区">'
+      +'<button class="mini-btn danger pz-del" data-pending-del="'+z.id+'">删除区域</button></div>'}).join("")+"</div>"
     +(pendingMap.zones.length?"":'<p class="note">还没有区域：0 个区域时不能确认生效（防止清空巡逻池）。可以重新上传识别，或在下方逐个手动添加。</p>')
     +'<label class="fl">手动添加区域</label><div style="display:flex;gap:8px;flex-wrap:wrap">'
     +'<input class="inp" id="mzId" placeholder="编号 如 A" style="width:110px" aria-label="手动添加区域编号">'
@@ -2437,6 +2448,10 @@ function renderPending(){
   var _retry=area.querySelector("#mapRetry");if(_retry)_retry.addEventListener("click",function(){recognizeMap(pendingMap.image)});
   $$("[data-pending-del]",area).forEach(function(b){b.addEventListener("click",function(){
     pendingMap.zones=pendingMap.zones.filter(function(z){return z.id!==b.dataset.pendingDel});renderPending()})});
+  $$("[data-pz-part]",area).forEach(function(box){
+    $$("[data-pz-part-btn]",box).forEach(function(b){b.addEventListener("click",function(){
+      box.dataset.value=b.dataset.pzPartBtn;
+      $$("[data-pz-part-btn]",box).forEach(function(x){x.classList.toggle("on",x===b)})})})});
   area.querySelector("#mzAdd").addEventListener("click",function(){
     var id=area.querySelector("#mzId").value.trim().toUpperCase();
     if(!id){toast("先填区域编号，例如 A、B、C");return}
@@ -2451,7 +2466,7 @@ function renderPending(){
     if(!pendingMap.zones.length){toast("0 个区域不能确认生效，已阻止清空巡逻池");return}
     pendingMap.zones.forEach(function(z){
       var n=area.querySelector('[data-pz-name="'+z.id+'"]'),pt=area.querySelector('[data-pz-part="'+z.id+'"]'),jr=area.querySelector('[data-pz-jurs="'+z.id+'"]');
-      if(n)z.name=n.value.trim();if(pt)z.part=pt.value;if(jr)z.jurs=jr.value.split(/[/,，、\s]+/).filter(Boolean);
+      if(n)z.name=n.value.trim().replace(/\s+/g,"");if(pt)z.part=pt.dataset.value||pt.value;if(jr)z.jurs=jr.value.split(/[/,，、\s]+/).filter(Boolean);
     });
     kkMarkEdit("brief");zones=pendingMap.zones;mapImage=pendingMap.image;if(task()&&task().id)delete pendingByTask[task().id];pendingMap=null;storeTaskMap();
     if(mapImage&&mapImage.dataUrl&&window.kkDesktop&&window.kkDesktop.kookUploadImage){var _t=task();window.kkDesktop.kookUploadImage(mapImage.dataUrl,mapImage.name).then(function(u){_t.mapUrl=u;mapImage.url=u}).catch(function(){toast("规划图已确认，但图片上传失败，发送时可能不带图，保存前请重试上传")})}
