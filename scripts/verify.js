@@ -100,3 +100,17 @@ if(!html.includes('#updMask.on .modal{animation:updPop')||!html.includes('updIcR
 if(html.includes('inset 0 1px 0 rgba(255,255,255,.09);animation:updPop')){console.error('updPop must only play on open');process.exit(1)}
 if(!adapter.includes('openUpdPopup(true)')||!adapter.includes('lastPoppedVersion')||!adapter.includes('popupEnabled')){console.error('auto popup wiring missing');process.exit(1)}
 console.log('verify update popup vs latest ok');
+
+// 防回归 v0.1.8：全局刷新不覆盖已选/已填写；播报选择本地持久化
+for(const k of ['kkEdit={send:false,brief:false,wl:false,bc:false,talk:false,alert:false}','kkPending','kkPreserveFocus','kkBcCfgV1','bcMarkEdit','bcKeepLocal','syncTaskUI(true)','if(!zoneEditing)renderZones()','wlPublishObj','alertSel']){
+  if(!html.includes(k)){console.error('refresh-preserve missing',k);process.exit(1)}}
+if(html.includes('bcCfg.guildId=bc.guildId||"";bcCfg.channelId=bc.channelId||""')){console.error('bc unconditional overwrite back');process.exit(1)}
+if(html.includes('dailyStats:true}}')){console.error('dailyStats hardcoded back');process.exit(1)}
+if(!adapter.includes('settingsDirty')){console.error('settings dirty preserve missing');process.exit(1)}
+console.log('verify v0.1.8 refresh preserve ok');
+
+// 防回归 v0.1.8：桌面只传指令、服务器发送，桌面无直发目标频道接口
+if(adapter.includes('kookSend')||main.includes('kook:send')||client.includes('async send(')){console.error('desktop direct send back');process.exit(1)}
+for(const k of ['FER_PANEL_CMD_V1','publishCommand','sendCmd','send_message','send_status_card','send_briefing_now']){
+  if(!(adapter+main+client).includes(k)){console.error('panel cmd missing',k);process.exit(1)}}
+console.log('verify v0.1.8 desktop command-only ok');

@@ -60,6 +60,6 @@
     "pack:win": "electron-builder --win --dir",
     "start": "electron ."
   },
-  "version": "0.1.7",
+  "version": "0.1.8",
   "author": "EOSA WIKI"
 }

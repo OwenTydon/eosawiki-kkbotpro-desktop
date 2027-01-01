@@ -1747,6 +1747,25 @@ function bindSwitch(id,initial,onChange){var el=$(id);if(!el)return{get:function
 /* 名单（服务器/分组/子频道/身份组，含可见性） */
 var DIRECTORY=[];
 var kkConnected=false; /* 连接状态单一真相：applyReal 收到真实名单才置 true，所有功能提示都看它，不再无条件报未连接 */
+/* 全局交互保护：已选/已填写未保存（dirty）或已保存待远程确认（pending）时，刷新绝不覆盖本地内容 */
+var kkEdit={send:false,brief:false,wl:false,bc:false,talk:false,alert:false};
+var kkPending={};
+function kkMarkEdit(sec){kkEdit[sec]=true}
+function kkSnap(o){try{return JSON.stringify(o)}catch(e){return ""}}
+function kkPreserveFocus(fn){
+  var a=document.activeElement,snap=null;
+  if(a&&a.id&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){
+    snap={id:a.id,value:a.value,start:null,end:null};
+    try{snap.start=a.selectionStart;snap.end=a.selectionEnd}catch(e){}
+  }
+  fn();
+  if(snap){var el=document.getElementById(snap.id);
+    if(el){
+      if(el.value!==snap.value)el.value=snap.value; /* 正在填写的框，刷新不改值 */
+      if(document.activeElement!==el)el.focus(); /* 后台刷新把焦点弄丢时还给正在填的框 */
+      if(snap.start!=null){try{el.setSelectionRange(snap.start,snap.end)}catch(e){}}
+    }}
+}
 function kkMark(id){window.__kkAction={id:id,at:Date.now()}}
 var talkChannel={guildId:"",channelId:""};
 var talkGuild="";
@@ -1916,7 +1935,7 @@ function openTalk(){
       if(selGuild===talkChannel.guildId&&selChan===talkChannel.channelId){toast("已在使用这个频道");return}
       var doSave=function(){
         var btn=body.querySelector("#talkSave");btn.textContent="校验中…发校验消息并删除";btn.disabled=true;
-        setTimeout(function(){talkChannel={guildId:selGuild,channelId:selChan};talkGuild=selGuild;document.dispatchEvent(new CustomEvent("kk-talk-change",{detail:{guildId:selGuild,channelId:selChan}}));toast("同步频道已切换，正在同步设置到机器人");render()},1000);
+        setTimeout(function(){talkChannel={guildId:selGuild,channelId:selChan};talkGuild=selGuild;kkMarkEdit("talk");kkPending.talk=selChan;document.dispatchEvent(new CustomEvent("kk-talk-change",{detail:{guildId:selGuild,channelId:selChan}}));toast("同步频道已切换，正在同步设置到机器人");render()},1000);
       };
       if(!chan.priv)confirmModal("这个频道不是私密频道","「# "+esc(chan.name)+"」所有人都能看见，在线名单、设置与机器人状态会发到这里，等于公开。确定还要切换吗？更建议选私密频道。","仍要切换",function(){openTalk();setTimeout(doSave,60)});
       else doSave();
@@ -1963,7 +1982,7 @@ var templates=[];
 var sendRecords=[];
 function imgOf(id){return imgLib.filter(function(x){return x.id===id})[0]||null}
 function draftChars(){return draft.title.length+draft.segments.reduce(function(a,s){return a+s.text.length},0)}
-function touchDraft(){var n=$("#draftNote");if(n)n.textContent="草稿已自动保存 · "+fmtClock(Date.now())+" · 切服务器、切页面都不会丢";renderPreview()}
+function touchDraft(){kkMarkEdit("send");var n=$("#draftNote");if(n)n.textContent="草稿已自动保存 · "+fmtClock(Date.now())+" · 切服务器、切页面都不会丢";renderPreview()}
 function mdInline(t){
   var g=guildOf(draft.guildId);
   t=esc(t);
@@ -2238,7 +2257,7 @@ $("#sendBtn").addEventListener("click",function(){
   var full=draft.type==="table"?draft.title+"\n"+draft.table.head.join(" | ")+"\n"+draft.table.rows.map(function(r){return r.join(" | ")}).join("\n")
     :(draft.title?draft.title+"\n":"")+draft.segments.map(function(s){return s.text}).join("\n\n");
   if(!full.trim()){toast("还不能发送：内容是空的");return}
-  kkMark("sendBtn");toast("正在发送到所选频道…");
+  kkMark("sendBtn");toast("指令下发中，服务器机器人发送…");
 });
 function initSendSelects(){
   fillSelect($("#srvSel"),guildOptions(),draft.guildId);
@@ -2329,12 +2348,12 @@ function renderZones(){
     return '<button class="mchip'+(t.jurs.indexOf(j)>-1?" on":"")+'" data-jur="'+esc(j)+'">'+esc(j)+"</button>"}).join(""):'<span class="note" style="margin:0">确认规划图后这里会出现辖区</span>';
   $$("[data-part]").forEach(function(b){b.addEventListener("click",function(){
     var p=b.dataset.part,t2=task();
-    t2.parts=t2.parts.indexOf(p)>-1?t2.parts.filter(function(x){return x!==p}):t2.parts.concat([p]);
+    kkMarkEdit("brief");t2.parts=t2.parts.indexOf(p)>-1?t2.parts.filter(function(x){return x!==p}):t2.parts.concat([p]);
     t2.jurs=t2.jurs.filter(function(j){return!t2.parts.length||zones.some(function(z){return t2.parts.indexOf(z.part)>-1&&z.jurs.indexOf(j)>-1})});
     rollZones(true);renderZones();renderBriefPreview()})});
   $$("[data-jur]").forEach(function(b){b.addEventListener("click",function(){
     var j=b.dataset.jur,t2=task();
-    t2.jurs=t2.jurs.indexOf(j)>-1?t2.jurs.filter(function(x){return x!==j}):t2.jurs.concat([j]);
+    kkMarkEdit("brief");t2.jurs=t2.jurs.indexOf(j)>-1?t2.jurs.filter(function(x){return x!==j}):t2.jurs.concat([j]);
     t2.parts=t2.parts.filter(function(p){return!t2.jurs.length||zones.some(function(z){return z.part===p&&t2.jurs.some(function(x){return z.jurs.indexOf(x)>-1})})});
     rollZones(true);renderZones();renderBriefPreview()})});
 }
@@ -2365,7 +2384,7 @@ function renderPending(){
     renderPending();
   });
   area.querySelector("#mapConfirm").addEventListener("click",function(){
-    zones=pendingMap.zones;mapImage=pendingMap.image;pendingMap=null;
+    kkMarkEdit("brief");zones=pendingMap.zones;mapImage=pendingMap.image;pendingMap=null;
     rollZones(true);renderPending();renderZones();renderBriefPreview();renderMapStatus();
     toast("区域清单已确认生效，规划图已更新");
   });
@@ -2419,14 +2438,14 @@ $("#zoneNameSave").addEventListener("click",function(){
     var z=zones.filter(function(x){return x.id===inp.dataset.zoneName})[0];
     if(z)z.name=inp.value.trim();
   });
-  zoneEditing=false;renderZones();renderBriefPreview();toast("巡逻区名已保存");
+  kkMarkEdit("brief");zoneEditing=false;renderZones();renderBriefPreview();toast("巡逻区名已保存");
 });
-$("#zoneRoll").addEventListener("click",function(){rollZones(false);renderZones();renderBriefPreview()});
-$("#zoneMin").addEventListener("change",function(){task().min=Math.max(1,+this.value||1);rollZones(true);renderZones();renderBriefPreview()});
-$("#zoneMax").addEventListener("change",function(){task().max=Math.max(1,+this.value||1);rollZones(true);renderZones();renderBriefPreview()});
-$("#wxRoll").addEventListener("click",function(){wx=rollWx();renderBriefPreview();toast("已随机一版天气："+wx.name)});
-var taskEnabledSw=bindSwitch("#taskEnabledSw",true,function(v){task().enabled=v;toast(v?"任务已启用":"任务已停用");renderTaskList();briefDirtyCheck()});
-var taskWeatherSw=bindSwitch("#taskWeatherSw",true,function(v){task().weather=v;toast(v?"随机天气已开启":"随机天气已关闭，天气行整行消失");renderBriefPreview()});
+$("#zoneRoll").addEventListener("click",function(){kkMarkEdit("brief");rollZones(false);renderZones();renderBriefPreview()});
+$("#zoneMin").addEventListener("change",function(){kkMarkEdit("brief");task().min=Math.max(1,+this.value||1);rollZones(true);renderZones();renderBriefPreview()});
+$("#zoneMax").addEventListener("change",function(){kkMarkEdit("brief");task().max=Math.max(1,+this.value||1);rollZones(true);renderZones();renderBriefPreview()});
+$("#wxRoll").addEventListener("click",function(){kkMarkEdit("brief");wx=rollWx();renderBriefPreview();toast("已随机一版天气："+wx.name)});
+var taskEnabledSw=bindSwitch("#taskEnabledSw",true,function(v){kkMarkEdit("brief");task().enabled=v;toast(v?"任务已启用":"任务已停用");renderTaskList();briefDirtyCheck()});
+var taskWeatherSw=bindSwitch("#taskWeatherSw",true,function(v){kkMarkEdit("brief");task().weather=v;toast(v?"随机天气已开启":"随机天气已关闭，天气行整行消失");renderBriefPreview()});
 function renderTaskList(){
   $("#taskList").innerHTML=briefTasks.map(function(t,i){
     var g=guildOf(t.guildId),c=channelOf(g,t.channelId);
@@ -2434,45 +2453,45 @@ function renderTaskList(){
   }).join("");
   $$("[data-task]").forEach(function(b){b.addEventListener("click",function(){briefIdx=+b.dataset.task;syncTaskUI()})});
 }
-function syncTaskUI(){
+function syncTaskUI(keepZones){
   var t=task(),g=guildOf(t.guildId);
   renderTaskList();
   $("#taskName").value=t.name;$("#taskTimeVal").textContent=t.time||"未设置";
   fillSelect($("#taskGuild"),guildOptions(),t.guildId);
   fillSelect($("#taskChannel"),channelOptions(g),t.channelId);
-  fillSelect($("#taskRole"),roleOptions(g),t.roleId||(g.roles[0]&&g.roles[0].id));
+  fillSelect($("#taskRole"),roleOptions(g,"不指定身份组"),t.roleId||"");
   $("#taskPlace").value=t.place||"";$("#taskPostal").value=t.postal||"";$("#taskDivision").value=t.division||"";$("#taskSheriff").value=t.sheriff||"";
   $$("#atModeSeg [data-at]").forEach(function(b){b.classList.toggle("on",b.dataset.at===t.atMode)});
   $("#atRoleWrap").style.display=t.atMode==="role"?"":"none";
   taskEnabledSw.set(t.enabled);taskWeatherSw.set(t.weather);var pb=$("#taskPauseBtn");if(pb)pb.textContent=t.paused?"恢复任务":"暂停任务";var pd=$("#taskPauseDesc");if(pd)pd.textContent=t.paused?"已暂停：不会自动发送，点恢复后按原时间继续。":"暂停后不自动发送，恢复后按原时间继续。";
   $("#zoneMin").value=t.min;$("#zoneMax").value=t.max;
-  rollZones(true);renderZones();renderBriefPreview();renderMapStatus();
+  if(!(keepZones&&pickedZones.length&&pickedZones.every(function(id){return poolZones().indexOf(id)>-1})))rollZones(true);renderZones();renderBriefPreview();renderMapStatus();
 }
-$("#taskPauseBtn").addEventListener("click",function(){var t=task();t.paused=!t.paused;toast(t.paused?"任务已暂停，不会自动发送，保存全部任务后下发":"任务已恢复，保存全部任务后下发");syncTaskUI();briefDirtyCheck();tickBrief()});
-$("#taskName").addEventListener("input",function(){task().name=this.value;renderTaskList();briefDirtyCheck()});
-$("#taskPlace").addEventListener("input",function(){task().place=this.value;renderBriefPreview()});
-$("#taskPostal").addEventListener("input",function(){task().postal=this.value;renderBriefPreview()});
-$("#taskDivision").addEventListener("input",function(){task().division=this.value;renderBriefPreview()});
-$("#taskSheriff").addEventListener("input",function(){task().sheriff=this.value;renderBriefPreview()});
+$("#taskPauseBtn").addEventListener("click",function(){kkMarkEdit("brief");var t=task();t.paused=!t.paused;toast(t.paused?"任务已暂停，不会自动发送，保存全部任务后下发":"任务已恢复，保存全部任务后下发");syncTaskUI();briefDirtyCheck();tickBrief()});
+$("#taskName").addEventListener("input",function(){kkMarkEdit("brief");task().name=this.value;renderTaskList();briefDirtyCheck()});
+$("#taskPlace").addEventListener("input",function(){kkMarkEdit("brief");task().place=this.value;renderBriefPreview()});
+$("#taskPostal").addEventListener("input",function(){kkMarkEdit("brief");task().postal=this.value;renderBriefPreview()});
+$("#taskDivision").addEventListener("input",function(){kkMarkEdit("brief");task().division=this.value;renderBriefPreview()});
+$("#taskSheriff").addEventListener("input",function(){kkMarkEdit("brief");task().sheriff=this.value;renderBriefPreview()});
 $("#taskGuild").addEventListener("change",function(){
-  var t=task();t.guildId=this.value;var g=guildOf(t.guildId);t.channelId=g.channels[0].id;
+  kkMarkEdit("brief");var t=task();t.guildId=this.value;var g=guildOf(t.guildId);t.channelId=(g.channels[0]||{}).id||"";t.roleId="";
   fillSelect($("#taskChannel"),channelOptions(g),t.channelId);
-  fillSelect($("#taskRole"),roleOptions(g),g.roles[0]&&g.roles[0].id);
+  fillSelect($("#taskRole"),roleOptions(g,"不指定身份组"),"");
   renderTaskList();briefDirtyCheck();
 });
-$("#taskChannel").addEventListener("change",function(){task().channelId=this.value;renderTaskList();briefDirtyCheck()});
-$("#taskRole").addEventListener("change",function(){task().roleId=this.value;briefDirtyCheck()});
+$("#taskChannel").addEventListener("change",function(){kkMarkEdit("brief");task().channelId=this.value;renderTaskList();briefDirtyCheck()});
+$("#taskRole").addEventListener("change",function(){kkMarkEdit("brief");task().roleId=this.value;briefDirtyCheck()});
 $$("#atModeSeg [data-at]").forEach(function(b){b.addEventListener("click",function(){
-  task().atMode=b.dataset.at;syncTaskUI()})});
-$("#taskAdd").addEventListener("click",function(){briefTasks.push(newTask());briefIdx=briefTasks.length-1;syncTaskUI();toast("已新增任务，改完记得保存全部任务")});
+  kkMarkEdit("brief");task().atMode=b.dataset.at;syncTaskUI()})});
+$("#taskAdd").addEventListener("click",function(){kkMarkEdit("brief");briefTasks.push(newTask());briefIdx=briefTasks.length-1;syncTaskUI();toast("已新增任务，改完记得保存全部任务")});
 $("#taskCopy").addEventListener("click",function(){
-  var copy=JSON.parse(JSON.stringify(task()));copy.name=copy.name+" 副本";
+  kkMarkEdit("brief");var copy=JSON.parse(JSON.stringify(task()));copy.name=copy.name+" 副本";
   briefTasks.splice(briefIdx+1,0,copy);briefIdx++;syncTaskUI();toast("已复制当前任务");
 });
 $("#taskDelete").addEventListener("click",function(){
   if(briefTasks.length<=1){toast("至少保留一个简报任务");return}
   confirmModal("删除任务","确定删除简报任务「"+esc(task().name)+"」？保存全部任务后生效。","删除",function(){
-    briefTasks.splice(briefIdx,1);briefIdx=Math.max(0,briefIdx-1);syncTaskUI();toast("任务已删除，保存后生效")});
+    kkMarkEdit("brief");briefTasks.splice(briefIdx,1);briefIdx=Math.max(0,briefIdx-1);syncTaskUI();toast("任务已删除，保存后生效")});
 });
 function openTimePicker(current,onConfirm){
   var parts=(current||"").split(":").map(Number),vals=[parts[0]||0,parts[1]||0,parts[2]||0],maxes=[23,59,59],labs=["时","分","秒"];
@@ -2507,12 +2526,12 @@ function openTimePicker(current,onConfirm){
 }
 $("#taskTimeBtn").addEventListener("click",function(){
   openTimePicker(task().time,function(time){
-    task().time=time;$("#taskTimeVal").textContent=time;renderTaskList();briefDirtyCheck();
+    kkMarkEdit("brief");task().time=time;$("#taskTimeVal").textContent=time;renderTaskList();briefDirtyCheck();
     toast("发送时间已选好：每日 "+time+"，保存全部任务后生效");
   });
 });
 function saveBrief(){
-  briefSaved=JSON.stringify(briefTasks);briefDirtyCheck();
+  briefSaved=JSON.stringify(briefTasks);kkPending.brief=kkSnap({tasks:briefTasks,zones:zones});kkEdit.brief=false;briefDirtyCheck();
   if(kkConnected){kkMark("briefSave");toast("全部简报任务已保存，正在下发到机器人…")}
   else toast("任务已保存到本地，尚未连接服务器，未下发");
 }
@@ -2525,7 +2544,7 @@ function renderBriefRecords(){
 }
 $("#briefNow").addEventListener("click",function(){
   if(!kkConnected){toast("尚未连接服务器，不能发送简报");return}
-  kkMark("briefNow");toast("正在发送简报…");
+  kkMark("briefNow");toast("指令下发中，服务器机器人发送简报…");
 });
 function setFlip(id,val){var el=$(id);if(!el)return;var b=el.querySelector("b");
   if(b.textContent!==val){b.textContent=val;el.classList.remove("tick");void el.offsetWidth;el.classList.add("tick")}}
@@ -2642,10 +2661,10 @@ function doScan(manual){
 }
 $("#scanNow").addEventListener("click",function(){doScan(true)});
 $("#wlReload").addEventListener("click",function(){renderRecs();if(kkConnected){kkMark("wlReload");toast("正在重新读取配置和日志…")}else toast("尚未连接服务器，暂无配置和日志可读取")});
-var wlEnabledSw=bindSwitch("#wlEnabledSw",false,function(v){wlCfg.enabled=v;toast(v?"白名单审核已启用，保存后立即生效":"白名单审核已关闭，保存后生效")});
-var wlTestSw=bindSwitch("#wlTestSw",false,function(v){wlCfg.testMode=v;toast(v?"测试模式已开：只记录，不真上组过白":"测试模式已关：正式模式")});
+var wlEnabledSw=bindSwitch("#wlEnabledSw",false,function(v){kkMarkEdit("wl");wlCfg.enabled=v;toast(v?"白名单审核已启用，保存后立即生效":"白名单审核已关闭，保存后生效")});
+var wlTestSw=bindSwitch("#wlTestSw",false,function(v){kkMarkEdit("wl");wlCfg.testMode=v;toast(v?"测试模式已开：只记录，不真上组过白":"测试模式已关：正式模式")});
 var reviewSw=bindSwitch("#reviewSw",false,function(v){
-  reviewOn=v;
+  kkMarkEdit("wl");reviewOn=v;
   $("#reviewNote").textContent=v?"复审已开启：以开启时刻 "+fmtClock(Date.now())+" 划复审基线，只补之后的新申请。"
     :(wlBaseline?"复审已关，但「从现在开始」的硬基线还在，以前的申请仍不处理。":"复审已关闭，恢复原逻辑，不补审。");
   toast(v?"复审模式已开启":"复审模式已关闭");
@@ -2657,6 +2676,8 @@ $("#wlReset").addEventListener("click",function(){
     renderRecs();doScan(false);toast("已从现在开始，旧记录已清掉");
   });
 });
+function wlLabels(){return{name:$("#labelName").value.trim(),code:$("#labelCode").value.trim(),role:$("#labelRole").value.trim()}}
+function wlPublishObj(){return{enabled:!!wlCfg.enabled,guildId:wlCfg.guildId||"",channelId:wlCfg.channelId||"",roleIds:(wlCfg.authRoles||[]).slice(),authRoles:(wlCfg.authRoles||[]).slice(),fallbackRoleId:wlCfg.fallbackRole||"",fallbackRole:wlCfg.fallbackRole||"",labels:wlLabels(),passEmoji:$("#passEmoji").value.trim()||"✅",rejectEmoji:$("#rejEmoji").value.trim()||"❌",review:!!reviewOn,testMode:!!wlCfg.testMode}}
 function syncWlSelects(){
   var g=guildOf(wlCfg.guildId);
   fillSelect($("#wlGuild"),guildOptions(),wlCfg.guildId);
@@ -2667,22 +2688,22 @@ function syncWlSelects(){
   $("#txVal").textContent=wlCfg.txUrl?"已填写 · "+wlCfg.txUrl:"待配置";
 }
 $("#wlGuild").addEventListener("change",function(){
-  wlCfg.guildId=this.value;var g=guildOf(wlCfg.guildId);
+  kkMarkEdit("wl");wlCfg.guildId=this.value;var g=guildOf(wlCfg.guildId);
   wlCfg.channelId=(g.channels[0]||{}).id||"";wlCfg.authRoles=[];wlCfg.fallbackRole="";
   syncWlSelects();toast("监控服务器已切换，身份组名单已随服务器更换");
 });
-$("#wlCh").addEventListener("change",function(){wlCfg.channelId=this.value});
-$("#fallbackRole").addEventListener("change",function(){wlCfg.fallbackRole=this.value});
+$("#wlCh").addEventListener("change",function(){kkMarkEdit("wl");wlCfg.channelId=this.value});
+$("#fallbackRole").addEventListener("change",function(){kkMarkEdit("wl");wlCfg.fallbackRole=this.value});
 $("#authRolesBtn").addEventListener("click",function(){
   openRolePicker({title:"授权审核身份组",sub:"可多选，正式模式必选。已选 "+wlCfg.authRoles.length+" 个，选完点完成，再保存白名单配置生效。",
     guildId:wlCfg.guildId,selected:wlCfg.authRoles,organize:true,
-    onDone:function(sel){wlCfg.authRoles=sel;syncWlSelects();toast("授权审核身份组已选 "+sel.length+" 个，保存配置后生效")}});
+    onDone:function(sel){kkMarkEdit("wl");wlCfg.authRoles=sel;syncWlSelects();toast("授权审核身份组已选 "+sel.length+" 个，保存配置后生效")}});
 });
 $$("[data-emoji-for]").forEach(function(b){b.addEventListener("click",function(){
   var input=document.getElementById(b.dataset.emojiFor);
   var body=openModal("选择表情","KOOK 通用表情，也可以直接在输入框手动输入任意表情。选完保存才生效。",
     '<div class="emoji-grid">'+EMOJIS.map(function(e){return '<button data-emoji="'+e+'" class="'+(input.value===e?"on":"")+'">'+e+"</button>"}).join("")+"</div>");
-  $$("[data-emoji]",body).forEach(function(x){x.addEventListener("click",function(){input.value=x.dataset.emoji;closeModal();toast("表情已选 "+x.dataset.emoji+"，保存配置后生效")})});
+  $$("[data-emoji]",body).forEach(function(x){x.addEventListener("click",function(){kkMarkEdit("wl");input.value=x.dataset.emoji;closeModal();toast("表情已选 "+x.dataset.emoji+"，保存配置后生效")})});
 })});
 $("#txBtn").addEventListener("click",function(){
   var tested=wlCfg.txTested;
@@ -2707,7 +2728,7 @@ $("#txBtn").addEventListener("click",function(){
   });
   b.querySelector("#txSave").addEventListener("click",function(){
     if(!tested){toast("保存被拦截：先测试登录，测通才能保存");return}
-    wlCfg.txUrl=b.querySelector("#txUrl").value.trim();wlCfg.txUser=b.querySelector("#txUser").value.trim();wlCfg.txTested=true;
+    kkMarkEdit("wl");wlCfg.txUrl=b.querySelector("#txUrl").value.trim();wlCfg.txUser=b.querySelector("#txUser").value.trim();wlCfg.txTested=true;
     syncWlSelects();closeModal();toast("txAdmin 已填入配置，点保存白名单配置生效");
   });
 });
@@ -2723,12 +2744,13 @@ function renderWlFormat(){
     :lr?"当前审核：只审身份组（通过只上组，不看识别码）"
     :"识别码和身份组都没填，至少留一个才能保存";
 }
-["labelName","labelCode","labelRole"].forEach(function(id){document.getElementById(id).addEventListener("input",renderWlFormat)});
+["labelName","labelCode","labelRole","passEmoji","rejEmoji"].forEach(function(id){document.getElementById(id).addEventListener("input",function(){kkMarkEdit("wl");renderWlFormat()})});
 $("#wlSave").addEventListener("click",function(){
   var lc=$("#labelCode").value.trim(),lr=$("#labelRole").value.trim();
   if(!lc&&!lr){toast("保存被拦截：识别码和身份组至少留一个");return}
   if(wlCfg.enabled&&!wlCfg.testMode&&!wlCfg.authRoles.length){toast("保存被拦截：正式模式未选授权审核身份组时不许保存");return}
   if(!$("#passEmoji").value.trim()||!$("#rejEmoji").value.trim()){toast("保存被拦截：通过/拒绝表情不能为空");return}
+  kkPending.wl=kkSnap(wlPublishObj());kkEdit.wl=false;
   if(kkConnected){kkMark("wlSave");toast("白名单配置校验通过，正在下发到机器人…")}
   else toast("配置已保存到本地，尚未连接服务器，未同步");
   doScan(false);
@@ -2803,9 +2825,23 @@ function tickOnlineMeta(){
   $("#snapTag").textContent=stale?"数据已停更":"实时";
   $("#snapTag").className="tag "+(stale?"tag-r":"tag-g");
 }
-var dailySw=bindSwitch("#dailySw",true,function(v){toast(v?"当日统计已开启，保存播报设置后生效":"当日统计已关闭，保存播报设置后生效")});
-var bcCfg={guildId:"",channelId:"",roleIds:[],mode:"refresh",refreshMin:5,newMin:60,lastBroadcast:null,cardId:""};
+var bcCfg={guildId:"",channelId:"",roleIds:[],mode:"refresh",refreshMin:5,newMin:60,dailyStats:true,lastBroadcast:null,cardId:""};
+var bcLocalAt=0;
+(function(){try{var raw=localStorage.getItem("kkBcCfgV1");if(!raw)return;var o=JSON.parse(raw);
+  if(o&&typeof o==="object"){bcCfg.guildId=String(o.guildId||"");bcCfg.channelId=String(o.channelId||"");
+  bcCfg.roleIds=Array.isArray(o.roleIds)?o.roleIds.map(String):[];bcCfg.mode=o.mode==="new"?"new":"refresh";
+  bcCfg.refreshMin=Math.max(1,Math.min(1440,+o.refreshMin||5));bcCfg.newMin=Math.max(1,Math.min(1440,+o.newMin||60));
+  bcCfg.dailyStats=o.dailyStats!==false;bcLocalAt=+o.at||0;if(o.dirty)kkEdit.bc=true;}
+}catch(e){}})();
+function bcPersist(){try{localStorage.setItem("kkBcCfgV1",JSON.stringify({guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds,mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:bcCfg.dailyStats,dirty:!!kkEdit.bc,at:bcLocalAt}))}catch(e){}}
+function bcMarkEdit(){kkMarkEdit("bc");bcLocalAt=Date.now();bcPersist()}
+var dailySw=bindSwitch("#dailySw",bcCfg.dailyStats,function(v){bcCfg.dailyStats=v;bcMarkEdit();toast(v?"当日统计已开启，保存播报设置后生效":"当日统计已关闭，保存播报设置后生效")});
 function renderBc(){
+  if(DIRECTORY.length){
+    var bg=DIRECTORY.filter(function(x){return x.id===bcCfg.guildId})[0];
+    if(!bg&&!kkEdit.bc){bg=DIRECTORY[0];bcCfg.guildId=bg.id;bcCfg.channelId=(bg.channels[0]||{}).id||"";bcPersist()}
+    else if(bg&&!bg.channels.some(function(c){return c.id===bcCfg.channelId})){bcCfg.channelId=(bg.channels[0]||{}).id||"";bcPersist()}
+  }
   var g=guildOf(bcCfg.guildId);
   fillSelect($("#bcGuild"),guildOptions(),bcCfg.guildId);
   fillSelect($("#bcChannel"),channelOptions(g),bcCfg.channelId);
@@ -2820,23 +2856,24 @@ function renderBc(){
 }
 $("#bcGuild").addEventListener("change",function(){
   bcCfg.guildId=this.value;var g=guildOf(bcCfg.guildId);
-  bcCfg.channelId=(g.channels[0]||{}).id||"";bcCfg.roleIds=[];bcCfg.cardId="";bcCfg.lastBroadcast=null;renderBc();
+  bcCfg.channelId=(g.channels[0]||{}).id||"";bcCfg.roleIds=[];bcCfg.cardId="";bcCfg.lastBroadcast=null;bcMarkEdit();renderBc();
   toast("播报服务器已切换，旧状态卡 ID 与上次播报时间已清");
 });
 $("#bcChannel").addEventListener("change",function(){
-  bcCfg.channelId=this.value;bcCfg.cardId="";bcCfg.lastBroadcast=null;renderBc();
+  bcCfg.channelId=this.value;bcCfg.cardId="";bcCfg.lastBroadcast=null;bcMarkEdit();renderBc();
   toast("换播报频道：旧状态卡 ID 与上次播报时间已清，保存后生效");
 });
 $("#nowRolesBtn").addEventListener("click",function(){
   openRolePicker({title:"/now 授权身份组",sub:"可多选，不选 = 所有人可用。已选 "+bcCfg.roleIds.length+" 个，保存播报设置后生效。",
     guildId:bcCfg.guildId,selected:bcCfg.roleIds,organize:false,
-    onDone:function(sel){bcCfg.roleIds=sel;renderBc();toast("/now 授权身份组已选 "+sel.length+" 个，保存后生效")}});
+    onDone:function(sel){bcCfg.roleIds=sel;bcMarkEdit();renderBc();toast("/now 授权身份组已选 "+sel.length+" 个，保存后生效")}});
 });
-$$("#bcModeSeg [data-mode]").forEach(function(b){b.addEventListener("click",function(){bcCfg.mode=b.dataset.mode;renderBc()})});
-$("#bcRefreshMin").addEventListener("change",function(){bcCfg.refreshMin=Math.max(1,Math.min(1440,+this.value||5));renderBc()});
-$("#bcNewMin").addEventListener("change",function(){bcCfg.newMin=Math.max(1,Math.min(1440,+this.value||60));renderBc()});
-$("#bcSave").addEventListener("click",function(){renderBc();if(kkConnected){kkMark("bcSave");toast("播报设置已保存，正在下发到机器人…")}else toast("播报设置已保存到本地，尚未连接服务器，未生效")});
-$("#bcSendNow").addEventListener("click",function(){if(kkConnected){kkMark("bcSendNow");toast("正在发送状态卡…")}else toast("尚未连接服务器，不能发送状态卡")});
+$$("#bcModeSeg [data-mode]").forEach(function(b){b.addEventListener("click",function(){bcCfg.mode=b.dataset.mode;bcMarkEdit();renderBc()})});
+$("#bcRefreshMin").addEventListener("change",function(){bcCfg.refreshMin=Math.max(1,Math.min(1440,+this.value||5));bcMarkEdit();renderBc()});
+$("#bcNewMin").addEventListener("change",function(){bcCfg.newMin=Math.max(1,Math.min(1440,+this.value||60));bcMarkEdit();renderBc()});
+["bcRefreshMin","bcNewMin"].forEach(function(id){document.getElementById(id).addEventListener("input",function(){kkMarkEdit("bc")})});
+$("#bcSave").addEventListener("click",function(){bcCfg.refreshMin=Math.max(1,Math.min(1440,+$("#bcRefreshMin").value||bcCfg.refreshMin));bcCfg.newMin=Math.max(1,Math.min(1440,+$("#bcNewMin").value||bcCfg.newMin));bcLocalAt=Date.now();kkPending.bc=kkSnap({guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds,mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:bcCfg.dailyStats});kkEdit.bc=false;bcPersist();renderBc();if(kkConnected){kkMark("bcSave");toast("播报设置已保存，正在下发到机器人…")}else toast("播报设置已保存到本地，尚未连接服务器，未生效")});
+$("#bcSendNow").addEventListener("click",function(){if(kkConnected){kkMark("bcSendNow");toast("指令下发中，服务器机器人发送状态卡…")}else toast("尚未连接服务器，不能发送状态卡")});
 function newBridgeKey(){
   var chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",out="";
   if(window.crypto&&crypto.getRandomValues){var buf=new Uint32Array(40);crypto.getRandomValues(buf);for(var i=0;i<40;i++)out+=chars[buf[i]%62]}
@@ -2932,21 +2969,28 @@ $("#botDetailBtn").addEventListener("click",function(){
   b.querySelector("#botClose").addEventListener("click",closeModal);
 });
 var staleSw=bindSwitch("#staleSw",true,function(v){toast(v?"停更告警已开启":"停更告警已关闭")});
+var alertSel={guildId:"",channelId:""};
 function syncAlertSelects(guildId,channelId){
-  fillSelect($("#alertGuild"),[{value:"",label:"默认私密同步频道",icon:"T",tone:"#ffb454",desc:"跟随 Talk 频道"}].concat(guildOptions()),guildId||"");
-  var g=guildId?guildOf(guildId):guildOf(talkChannel.guildId);
-  fillSelect($("#alertChannel"),channelOptions(g),channelId||talkChannel.channelId);
+  if(guildId!=null)alertSel.guildId=guildId;
+  if(channelId!=null)alertSel.channelId=channelId;
+  fillSelect($("#alertGuild"),[{value:"",label:"默认私密同步频道",icon:"T",tone:"#ffb454",desc:"跟随 Talk 频道"}].concat(guildOptions()),alertSel.guildId||"");
+  var g=alertSel.guildId?guildOf(alertSel.guildId):guildOf(talkChannel.guildId);
+  if(alertSel.channelId&&g.channels.length&&!g.channels.some(function(c){return c.id===alertSel.channelId}))alertSel.channelId=(g.channels[0]||{}).id||"";
+  fillSelect($("#alertChannel"),channelOptions(g),alertSel.channelId||talkChannel.channelId);
 }
 $("#alertGuild").addEventListener("change",function(){
+  kkMarkEdit("alert");alertSel.guildId=this.value;
   var g=this.value?guildOf(this.value):guildOf(talkChannel.guildId);
-  fillSelect($("#alertChannel"),channelOptions(g),this.value?(g.channels[0]||{}).id||"":talkChannel.channelId);
+  alertSel.channelId=this.value?(g.channels[0]||{}).id||"":talkChannel.channelId;
+  fillSelect($("#alertChannel"),channelOptions(g),alertSel.channelId);
 });
+$("#alertChannel").addEventListener("change",function(){kkMarkEdit("alert");alertSel.channelId=this.value});
 $("#staleSave").addEventListener("click",function(){
   var mins=+$("#staleMin").value;
   if(!(mins>=2&&mins<=120)){toast("阈值要在 2–120 分钟之间");return}
   toast(kkConnected?"告警设置已保存":"告警设置已保存到本地，尚未连接服务器，未生效");
 });
-$("#staleReset").addEventListener("click",function(){syncAlertSelects("","");toast("已改回私密同步频道")});
+$("#staleReset").addEventListener("click",function(){kkMarkEdit("alert");alertSel={guildId:"",channelId:""};syncAlertSelects("","");toast("已改回私密同步频道")});
 renderPlayers();renderBc();renderKey();renderSync();syncAlertSelects("","");tickOnlineMeta();
 
 /* 全页定时：白名单扫描 / 在线同步按 linkRates 当前频率走，时长走字 */
@@ -3169,11 +3213,22 @@ document.addEventListener("pointerdown",function(e){
 })();
 window.__kkBridge={getBridgeKey:function(){return bridgeKey},setBridgeKey:function(k){bridgeKey=String(k||'');try{renderKey()}catch(e){}},setTx:function(url,user,tested){wlCfg.txUrl=url||'';wlCfg.txUser=user||'';wlCfg.txTested=!!tested;try{syncWlSelects()}catch(e){}},applyLinkRates:applyLinkRates,
 applyReal:function(d){
- if(d.directory&&d.directory.length){DIRECTORY=d.directory;kkConnected=true;talkGuild=d.talk?d.talk.guildId:DIRECTORY[0].id;talkChannel={guildId:talkGuild,channelId:d.talk?d.talk.channelId:""};
-  var g=DIRECTORY.filter(function(x){return x.id===sendGuild})[0];if(!g){sendGuild=DIRECTORY[0].id;g=DIRECTORY[0];}if(g&&g.channels&&g.channels[0]&&!g.channels.some(function(c){return c.id===sendChannel}))sendChannel=g.channels[0].id;
-  if(typeof draft!=="undefined"){if(!DIRECTORY.some(function(x){return x.id===draft.guildId})){draft.guildId=DIRECTORY[0].id;draft.channelId=(DIRECTORY[0].channels[0]||{}).id||""}sendGuild=draft.guildId;sendChannel=draft.channelId;}
-  if(typeof bcCfg!=="undefined"&&!bcCfg.channelId){var bg=DIRECTORY.filter(function(x){return x.id===bcCfg.guildId})[0]||DIRECTORY[0];bcCfg.guildId=bg.id;bcCfg.channelId=(bg.channels[0]||{}).id||"";}
-  if(typeof wlCfg!=="undefined"&&!wlCfg.guildId){wlCfg.guildId=DIRECTORY[0].id;wlCfg.channelId=(DIRECTORY[0].channels[0]||{}).id||"";}
+ /* 刷新合并原则（全局）：远程数据只更新未被用户改动的部分；
+    已选/已填写未保存（kkEdit）或已保存待远程确认（kkPending）一律保留本地，绝不回默认/旧值 */
+ if(d.directory&&d.directory.length){DIRECTORY=d.directory;kkConnected=true;
+  if(!kkPending.talk){talkGuild=d.talk?d.talk.guildId:DIRECTORY[0].id;talkChannel={guildId:talkGuild,channelId:d.talk?d.talk.channelId:""};}
+  /* 发送目标：已选服务器有效就保留，只在频道失效时换同服务器第一个频道，不跳默认服务器 */
+  if(typeof draft!=="undefined"){
+    var dg=DIRECTORY.filter(function(x){return x.id===draft.guildId})[0];
+    if(!dg&&!kkEdit.send){draft.guildId=DIRECTORY[0].id;draft.channelId=(DIRECTORY[0].channels[0]||{}).id||"";}
+    else if(dg&&dg.channels.length&&!dg.channels.some(function(c){return c.id===draft.channelId}))draft.channelId=dg.channels[0].id;
+    sendGuild=draft.guildId;sendChannel=draft.channelId;}
+  /* 播报：已选服务器有效就保留（renderBc 内校验），未选才落第一个真实服务器 */
+  if(typeof bcCfg!=="undefined"&&!bcCfg.guildId&&!kkEdit.bc&&!kkPending.bc){bcCfg.guildId=DIRECTORY[0].id;bcCfg.channelId=(DIRECTORY[0].channels[0]||{}).id||"";bcPersist();}
+  /* 白名单：同理，未选才默认，已选不覆盖 */
+  if(typeof wlCfg!=="undefined"&&!wlCfg.guildId&&!kkEdit.wl&&!kkPending.wl){wlCfg.guildId=DIRECTORY[0].id;wlCfg.channelId=(DIRECTORY[0].channels[0]||{}).id||"";}
+  else if(typeof wlCfg!=="undefined"){var wg=DIRECTORY.filter(function(x){return x.id===wlCfg.guildId})[0];
+    if(wg&&wg.channels.length&&!wg.channels.some(function(c){return c.id===wlCfg.channelId})&&!kkEdit.wl)wlCfg.channelId=wg.channels[0].id;}
   var hc=document.getElementById("heroConn");if(hc)hc.innerHTML="晚上好，主人。<br>已连接<em>"+DIRECTORY.length+" 个服务器</em>。";
   var bct=document.getElementById("botConnTxt");if(bct)bct.textContent="已连接真实服务器";
   var bs0=document.getElementById("botState");if(bs0&&bs0.textContent.indexOf("未知")>-1)bs0.textContent="机器人在线";
@@ -3183,14 +3238,55 @@ applyReal:function(d){
   wlRecords=(st.wl_records||[]).map(function(r){return{name:r.name,username:r.username,code:r.code||"",role:r.role,at:(r.at||0)*1000,status:r.status==="passed"?"pass":r.status==="rejected"?"reject":r.status==="history"?"wait":"wait",detail:r.detail||""}});
   if(st.bot){var bs=document.getElementById("botState");if(bs)bs.textContent=st.bot.online?"机器人在线":"机器人离线";}
  }
- if(d.config){var c=d.config;if(c.briefing){if(c.briefing.tasks&&c.briefing.tasks.length)briefTasks=c.briefing.tasks;zones=c.briefing.zones||zones;
-   if(c.briefing.online_broadcast){var bc=c.briefing.online_broadcast;bcCfg.guildId=bc.guildId||"";bcCfg.channelId=bc.channelId||"";bcCfg.mode=bc.mode||"refresh";bcCfg.refreshMin=bc.refreshMin||5;bcCfg.newMin=bc.newMin||60;}}
-  if(c.whitelist){var w=c.whitelist;wlCfg={enabled:!!w.enabled,guildId:w.guildId||"",channelId:w.channelId||"",roleIds:w.roleIds||[],fallbackRoleId:w.fallbackRoleId||"",labels:w.labels||wlCfg.labels,passEmoji:w.passEmoji||"✅",rejectEmoji:w.rejectEmoji||"❌",review:!!w.review,testMode:!!w.testMode,txUrl:wlCfg.txUrl,txTested:wlCfg.txTested};}
-  if(c.talk_channel_id)talkChannel={guildId:talkGuild||talkChannel.guildId,channelId:c.talk_channel_id};}
- [initSendSelects,syncTaskUI,renderBriefPreview,renderZones,renderTaskList,renderRecs,renderPlayers,renderBc,renderLive,syncWlSelects,renderWlFormat,renderPreview].forEach(function(f){try{f()}catch(e){}});
+ if(d.config){var c=d.config;var remoteAt=((c.version||c.updated_at||0)*1000)||0;
+  if(c.briefing){
+   var remoteBrief={tasks:(c.briefing.tasks||[]).map(function(t){return Object.assign(newTask(),t)}),zones:c.briefing.zones||[]};
+   var briefDirtyNow=kkEdit.brief||JSON.stringify(briefTasks)!==briefSaved;
+   if(kkPending.brief&&kkSnap(remoteBrief)===kkPending.brief){delete kkPending.brief;briefDirtyNow=false;}
+   if(!briefDirtyNow&&!kkPending.brief){
+     if(remoteBrief.tasks.length){briefTasks=remoteBrief.tasks;briefIdx=Math.min(briefIdx,briefTasks.length-1);}
+     if(c.briefing.zones&&!zoneEditing&&!pendingMap)zones=c.briefing.zones;
+     briefSaved=JSON.stringify(briefTasks);kkEdit.brief=false;
+   }
+   if(c.briefing.online_broadcast){var bc=c.briefing.online_broadcast;
+     var remoteBc={guildId:bc.guildId||"",channelId:bc.channelId||"",roleIds:(bc.roleIds||[]).map(String),mode:bc.mode==="new"?"new":"refresh",refreshMin:bc.refreshMin||5,newMin:bc.newMin||60,dailyStats:bc.dailyStats!==false};
+     if(kkPending.bc&&kkSnap(remoteBc)===kkPending.bc){delete kkPending.bc;kkEdit.bc=false;bcPersist();}
+     /* 本地已选/已填（未保存或待确认）或本地修改比远程新：保留本地，不回默认 */
+     var bcKeepLocal=kkEdit.bc||!!kkPending.bc||(bcCfg.guildId&&bcLocalAt&&remoteAt&&bcLocalAt>remoteAt);
+     if(!bcKeepLocal&&(remoteBc.guildId||!bcCfg.guildId)){
+       bcCfg.guildId=remoteBc.guildId;bcCfg.channelId=remoteBc.channelId;bcCfg.roleIds=remoteBc.roleIds;
+       bcCfg.mode=remoteBc.mode;bcCfg.refreshMin=remoteBc.refreshMin;bcCfg.newMin=remoteBc.newMin;bcCfg.dailyStats=remoteBc.dailyStats;
+       if(typeof dailySw!=="undefined")dailySw.set(bcCfg.dailyStats);
+       bcLocalAt=remoteAt||bcLocalAt;bcPersist();
+     }}}
+  if(c.whitelist){var w=c.whitelist;
+   var remoteWl={enabled:!!w.enabled,guildId:w.guildId||"",channelId:w.channelId||"",
+     roleIds:(w.roleIds||w.authRoles||[]).map(String),authRoles:(w.roleIds||w.authRoles||[]).map(String),
+     fallbackRoleId:w.fallbackRoleId||w.fallbackRole||"",fallbackRole:w.fallbackRoleId||w.fallbackRole||"",
+     labels:(w.labels&&typeof w.labels==="object"&&!Array.isArray(w.labels))?{name:w.labels.name||"申请人",code:w.labels.code||"",role:w.labels.role||""}:wlLabels(),
+     passEmoji:w.passEmoji||"✅",rejectEmoji:w.rejectEmoji||"❌",review:!!w.review,testMode:!!w.testMode};
+   if(kkPending.wl&&kkSnap(remoteWl)===kkPending.wl){delete kkPending.wl;kkEdit.wl=false;}
+   if(!kkEdit.wl&&!kkPending.wl){
+     wlCfg.enabled=remoteWl.enabled;wlCfg.testMode=remoteWl.testMode;
+     if(remoteWl.guildId||!wlCfg.guildId){wlCfg.guildId=remoteWl.guildId;wlCfg.channelId=remoteWl.channelId;}
+     wlCfg.authRoles=remoteWl.roleIds;wlCfg.fallbackRole=remoteWl.fallbackRoleId;
+     reviewOn=remoteWl.review;if(typeof reviewSw!=="undefined")reviewSw.set(reviewOn);
+     if(typeof wlEnabledSw!=="undefined")wlEnabledSw.set(wlCfg.enabled);
+     if(typeof wlTestSw!=="undefined")wlTestSw.set(wlCfg.testMode);
+     $("#labelName").value=remoteWl.labels.name;$("#labelCode").value=remoteWl.labels.code;$("#labelRole").value=remoteWl.labels.role;
+     $("#passEmoji").value=remoteWl.passEmoji;$("#rejEmoji").value=remoteWl.rejectEmoji;
+   }}
+  if(c.talk_channel_id){
+    if(kkPending.talk&&c.talk_channel_id===kkPending.talk){delete kkPending.talk;kkEdit.talk=false;}
+    if(!kkPending.talk)talkChannel={guildId:talkGuild||talkChannel.guildId,channelId:c.talk_channel_id};
+  }}
+ /* 重渲染不抢正在填写的框：值与光标原样保留；区名编辑中不重建分区格；简报已选巡逻区不重掷 */
+ kkPreserveFocus(function(){
+  [initSendSelects,function(){syncTaskUI(true)},renderBriefPreview,function(){if(!zoneEditing)renderZones()},renderTaskList,renderRecs,renderPlayers,renderBc,renderLive,syncWlSelects,renderWlFormat,renderPreview,function(){syncAlertSelects(alertSel.guildId,alertSel.channelId)}].forEach(function(f){try{f()}catch(e){}});
+ });
 },
-getPublish:function(){return{briefing:{tasks:briefTasks,zones:zones,online_broadcast:{guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds||[],mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:true}},
- whitelist:{enabled:wlCfg.enabled,guildId:wlCfg.guildId,channelId:wlCfg.channelId,roleIds:wlCfg.roleIds,fallbackRoleId:wlCfg.fallbackRoleId,labels:wlCfg.labels,passEmoji:wlCfg.passEmoji,rejectEmoji:wlCfg.rejectEmoji,review:wlCfg.review,testMode:wlCfg.testMode},
+getPublish:function(){return{briefing:{tasks:briefTasks,zones:zones,online_broadcast:{guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds||[],mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:bcCfg.dailyStats}},
+ whitelist:wlPublishObj(),
  talk:{guildId:talkGuild||talkChannel.guildId,channelId:talkChannel.channelId}}},
 getSend:function(){return{guildId:draft.guildId||sendGuild,channelId:draft.channelId||sendChannel,title:draft.title,body:(draft.segments||[]).map(function(s){return s.text}).filter(Boolean).join("\n\n"),footer:draft.footer,color:draft.color,atAll:draft.atAll,type:draft.type,table:draft.table}},
 getBc:function(){return{guildId:bcCfg.guildId,channelId:bcCfg.channelId}},
