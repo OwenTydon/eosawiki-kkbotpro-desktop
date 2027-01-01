@@ -197,3 +197,8 @@ for(const k of ['resize:none;overflow:hidden;scrollbar-width:none','.pz-name::-w
   if(!html.includes(k)){console.error('zone name input layout missing',k);process.exit(1)}}
 if(html.includes('.zone-edit .pz-name{width:100%;box-sizing:border-box;resize:vertical')){console.error('pz-name resize handle back');process.exit(1)}
 console.log('verify v0.1.12 zone name input no-scrollbar ok');
+
+// 防回归 v0.1.12：北部南部小号双选，高度收窄
+for(const k of ['.pz-part button{width:100%;height:30px;padding:3px 0','font-size:13px;font-weight:700;line-height:1.2']){
+  if(!html.includes(k)){console.error('pz-part small button missing',k);process.exit(1)}}
+console.log('verify v0.1.12 pz-part small ok');
