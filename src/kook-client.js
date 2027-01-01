@@ -159,22 +159,6 @@ class KookClient {
     if (d.code !== 0 || !d.data || !d.data.url) throw new Error('图片上传失败：' + (d.message || ('KOOK 接口错误 ' + d.code)));
     return d.data.url;
   }
-  async uploadImage(dataUrl, name) {
-    if (!this.token) throw new Error('尚未填写机器人令牌，图片无法上传');
-    const m = /^data:([^;]+);base64,(.+)$/.exec(String(dataUrl || ''));
-    if (!m) throw new Error('图片数据读不出来，重新上传这张图再发');
-    const buf = Buffer.from(m[2], 'base64');
-    if (buf.length > 20 * 1024 * 1024) throw new Error('图片超过 20MB，压缩后再发');
-    const fd = new FormData();
-    fd.append('file', new Blob([buf], { type: m[1] }), name || 'image.png');
-    let r;
-    try {
-      r = await fetch(API + '/asset/create', { method: 'POST', headers: { Authorization: 'Bot ' + this.token }, body: fd, signal: AbortSignal.timeout(60000) });
-    } catch (e) { throw new Error('图片上传连不上 KOOK：' + (e.message || e)); }
-    const d = await r.json().catch(() => ({}));
-    if (d.code !== 0 || !d.data || !d.data.url) throw new Error('图片上传失败：' + (d.message || ('KOOK 接口错误 ' + d.code)));
-    return d.data.url;
-  }
   async directory() {
     const g = await this.api('GET', '/guild/list?page=1&page_size=50');
     const guilds = g.items || [];
