@@ -170,3 +170,9 @@ for(const k of ['slimTask','slimZones','mapUrl:/^https?:']){
 for(const k of ['stripBigData','配置下发内容仍过长','35000']){
   if(!adapter.includes(k)){console.error('publish strip missing',k);process.exit(1)}}
 console.log('verify v0.1.10 publish slim ok');
+
+// 防回归 v0.1.11：规划图识别超时/进度/备用路径/按任务隔离/失败重试
+for(const k of ['pendingByTask','recogByTask','kkWithTimeout','识别组件加载','cdn.jsdelivr.net/npm/tesseract.js@5','重新识别这张图','已阻止串到当前任务','旧分区暂保留','createWorker']){
+  if(!html.includes(k)){console.error('map recog fix missing',k);process.exit(1)}}
+if(html.includes('Tesseract.recognize(kkOcrVariant')){console.error('ocr without timeout back');process.exit(1)}
+console.log('verify v0.1.11 map recognition timeout/isolation ok');
