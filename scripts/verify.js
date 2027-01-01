@@ -114,3 +114,11 @@ if(adapter.includes('kookSend')||main.includes('kook:send')||client.includes('as
 for(const k of ['FER_PANEL_CMD_V1','publishCommand','sendCmd','send_message','send_status_card','send_briefing_now']){
   if(!(adapter+main+client).includes(k)){console.error('panel cmd missing',k);process.exit(1)}}
 console.log('verify v0.1.8 desktop command-only ok');
+
+// 防回归 v0.1.9：发送记录本地生成落盘、回传更新、失败写原因、刷新不覆盖、重启保留
+for(const k of ['kkCmdRecordsV1','kkCmdAdd','kkCmdApplyEvents','kkCmdFail','addCmdRecord','failCmdRecord','已下发，等待服务器发送','服务器已发送']){
+  if(!html.includes(k)){console.error('cmd record missing',k);process.exit(1)}}
+for(const k of ["kind: 'send'","kind: 'status'"]){
+  if(!adapter.includes(k)){console.error('cmd record hook missing',k);process.exit(1)}}
+if(!html.includes('renderPreview,renderSendRecords,renderBriefRecords')){console.error('records refresh rerender missing');process.exit(1)}
+console.log('verify v0.1.9 cmd records ok');

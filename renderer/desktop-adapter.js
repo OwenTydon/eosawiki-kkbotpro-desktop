@@ -311,10 +311,17 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
   });
   setInterval(refreshTalk, 15000); // 兜底，正常靠长连接事件
   // 桌面只传指令：发送类动作写成指令进 Talk，服务器机器人执行发送，桌面不直发目标频道
-  async function sendCmd(action, payload) {
+  async function sendCmd(action, payload, rec) {
     var cmd = { id: 'cmd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10),
       at: Math.floor(Date.now() / 1000), action: action, payload: payload };
-    await window.kkDesktop.kookCommand(cmd, talkChannel);
+    // 点发送立即生成本地记录（已下发/时间/目标/标题）并落盘，服务器回传后再更新为已发送
+    if (rec && window.__kkBridge.addCmdRecord) window.__kkBridge.addCmdRecord(Object.assign({ id: cmd.id, at: Date.now() }, rec));
+    try {
+      await window.kkDesktop.kookCommand(cmd, talkChannel);
+    } catch (e) {
+      if (rec && window.__kkBridge.failCmdRecord) window.__kkBridge.failCmdRecord(cmd.id, String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': Error: /, ''));
+      throw e;
+    }
     return cmd;
   }
   async function publish() {
@@ -347,7 +354,8 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     if (s.title) card[0].modules.push({ type: 'header', text: { type: 'plain-text', content: s.title } });
     if (s.body) card[0].modules.push({ type: 'section', text: { type: 'kmarkdown', content: s.body } });
     if (s.footer) card[0].modules.push({ type: 'context', elements: [{ type: 'kmarkdown', content: s.footer }] });
-    await sendCmd('send_message', { channelId: s.channelId, type: 10, content: JSON.stringify(card) });
+    await sendCmd('send_message', { channelId: s.channelId, type: 10, content: JSON.stringify(card) },
+      { kind: 'send', guildId: s.guildId, channelId: s.channelId, title: s.title || '发送中心消息' });
     toast('指令已下发，服务器机器人发送到所选频道');
   });
   hook('briefSave', async function () { await publish(); toast('简报任务已真实下发，机器人秒级收到'); });
@@ -362,7 +370,8 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     if (!bc.channelId) { toast('先在播报设置里选择发送频道'); return; }
     var title = (document.getElementById('cardTitle') || {}).textContent || '在线状态';
     var body = (document.getElementById('cardBody') || {}).innerText || '暂无玩家在线';
-    await sendCmd('send_status_card', { channelId: bc.channelId, title: title, body: body });
+    await sendCmd('send_status_card', { channelId: bc.channelId, title: title, body: body },
+      { kind: 'status', guildId: bc.guildId, channelId: bc.channelId, title: '状态卡 · ' + title });
     toast('指令已下发，服务器机器人发送状态卡');
   });
   // Talk 频道切换：界面选好后同步到适配层，后续同步/下发都走新频道

@@ -1980,6 +1980,46 @@ var draft={guildId:"",channelId:"",type:"card",title:"",segments:[{text:"",image
 var activeSeg=0;
 var templates=[];
 var sendRecords=[];
+/* 指令记录（v0.1.9）：点发送立即生成本地记录并落盘，重启保留、刷新不覆盖；
+   状态 dispatched=已下发待服务器发送，sent=服务器回传已发送，failed=失败写原因。
+   服务器回传事件不带指令 id，按类型对上最近一条待确认记录（事件时间须在下发之后）。 */
+var kkCmdRecords=(function(){try{var o=JSON.parse(localStorage.getItem("kkCmdRecordsV1")||"[]");return Array.isArray(o)?o.filter(function(r){return r&&r.id&&r.at}):[]}catch(e){return[]}})();
+function kkCmdPersist(){try{localStorage.setItem("kkCmdRecordsV1",JSON.stringify(kkCmdRecords.slice(0,100)))}catch(e){}}
+function kkCmdTarget(guildId,channelId){var g=guildOf(guildId),c=channelOf(g,channelId);return (g.name||"未知服务器")+(c.id?" · # "+c.name:"")}
+function kkCmdAdd(rec){
+  rec.status="dispatched";rec.msg="已下发，等待服务器发送";
+  kkCmdRecords=kkCmdRecords.filter(function(r){return r.id!==rec.id});
+  kkCmdRecords.unshift(rec);kkCmdRecords=kkCmdRecords.slice(0,100);kkCmdPersist();
+  renderSendRecords();if(typeof renderBriefRecords==="function")renderBriefRecords();
+  return rec;
+}
+function kkCmdFail(id,reason){
+  var r=kkCmdRecords.filter(function(x){return x.id===id})[0];if(!r)return;
+  r.status="failed";r.msg="失败："+String(reason||"未知原因");kkCmdPersist();
+  renderSendRecords();if(typeof renderBriefRecords==="function")renderBriefRecords();
+}
+var kkCmdLabels={send:"发送中心消息",status:"状态卡",brief:"立即简报"};
+function kkCmdApplyEvents(events){
+  var changed=false;
+  (events||[]).forEach(function(e){
+    if(e.kind!=="面板指令")return;
+    var kind=null;
+    Object.keys(kkCmdLabels).forEach(function(k){if(String(e.text||"").indexOf(kkCmdLabels[k])>-1)kind=k});
+    if(!kind)return;
+    /* 只对上事件时间之后、且下发在事件前 15 分钟内的最近一条待确认记录，避免误认旧事件 */
+    var cand=kkCmdRecords.filter(function(r){return r.kind===kind&&r.status==="dispatched"&&r.at<=e.at+1000&&e.at-r.at<15*60*1000})
+      .sort(function(a,b){return b.at-a.at})[0];
+    if(!cand)return;
+    if(e.ok===false){cand.status="failed";cand.msg="失败："+String(e.text||"服务器发送失败")}
+    else{cand.status="sent";cand.msg="服务器已发送 · "+fmtDay(e.at)}
+    changed=true;
+  });
+  if(changed){kkCmdPersist();renderSendRecords();if(typeof renderBriefRecords==="function")renderBriefRecords()}
+}
+function kkCmdRow(r){
+  var tag=r.status==="sent"?["tag-g","已发送","var(--green)"]:r.status==="failed"?["tag-r","失败","var(--red)"]:["tag-a","已下发","var(--amber)"];
+  return '<div class="rec-row"><span class="tl-dot" style="background:'+tag[2]+'"></span><div><b>'+esc(r.title||kkCmdLabels[r.kind]||"指令")+'</b><p>'+fmtDay(r.at)+" · "+esc(r.target||"")+" · "+esc(r.msg||"")+'</p></div><span class="tag '+tag[0]+'">'+tag[1]+"</span></div>";
+}
 function imgOf(id){return imgLib.filter(function(x){return x.id===id})[0]||null}
 function draftChars(){return draft.title.length+draft.segments.reduce(function(a,s){return a+s.text.length},0)}
 function touchDraft(){kkMarkEdit("send");var n=$("#draftNote");if(n)n.textContent="草稿已自动保存 · "+fmtClock(Date.now())+" · 切服务器、切页面都不会丢";renderPreview()}
@@ -2047,9 +2087,8 @@ function renderPreview(){
   $("#sendBtn").textContent=c.id?"发送到 # "+c.name:"发送消息（未连接）";
 }
 function renderSendRecords(){
-  $("#sendRecords").innerHTML=sendRecords.length?sendRecords.slice(0,20).map(function(r){
-    return '<div class="rec-row"><span class="tl-dot" style="background:'+(r.ok===null?"var(--amber)":r.ok?"var(--green)":"var(--red)")+'"></span><div><b>'+esc(r.target)+"</b><p>"+fmtDay(r.at)+" · "+esc(r.msg)+'</p></div><span class="tag '+(r.ok===null?"tag-a":r.ok?"tag-g":"tag-r")+'">'+(r.ok===null?"发送中":r.ok?"成功":"失败")+"</span></div>";
-  }).join(""):'<p class="desc" style="padding:14px 4px">暂无记录</p>';
+  var list=kkCmdRecords.filter(function(r){return r.kind==="send"||r.kind==="status"});
+  $("#sendRecords").innerHTML=list.length?list.slice(0,20).map(kkCmdRow).join(""):'<p class="desc" style="padding:14px 4px">暂无记录</p>';
 }
 function renderTools(){
   var sorted=TOOLS.slice().sort(function(a,b){return(toolCounts[b.id]||0)-(toolCounts[a.id]||0)});
@@ -2538,9 +2577,8 @@ function saveBrief(){
 $("#briefSave").addEventListener("click",saveBrief);
 $("#briefSaveTop").addEventListener("click",saveBrief);
 function renderBriefRecords(){
-  $("#briefRecords").innerHTML=briefRecords.length?briefRecords.slice(0,20).map(function(r){
-    return '<div class="rec-row"><span class="tl-dot" style="background:'+(r.ok?"var(--green)":"var(--red)")+'"></span><div><b>'+esc(r.target)+"</b><p>"+fmtDay(r.at)+" · "+esc(r.msg)+'</p></div><span class="tag '+(r.ok?"tag-g":"tag-r")+'">'+(r.ok?"成功":"失败")+"</span></div>";
-  }).join(""):'<p class="desc" style="padding:14px 4px">暂无记录</p>';
+  var list=kkCmdRecords.filter(function(r){return r.kind==="brief"});
+  $("#briefRecords").innerHTML=list.length?list.slice(0,20).map(kkCmdRow).join(""):'<p class="desc" style="padding:14px 4px">暂无记录</p>';
 }
 $("#briefNow").addEventListener("click",function(){
   if(!kkConnected){toast("尚未连接服务器，不能发送简报");return}
@@ -3234,7 +3272,7 @@ applyReal:function(d){
   var bs0=document.getElementById("botState");if(bs0&&bs0.textContent.indexOf("未知")>-1)bs0.textContent="机器人在线";
   refreshDirectory(false);}
  if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;players=(o.players||[]).map(function(p){return{name:p.name||p.role_name||"未知角色",dept:p.job||p.dept||"",rank:p.rank||"",duty:!!p.duty,loginMin:p.online_min||p.login_min||0,color:"#22c98d"}});}
- if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind,text:e.text,ok:e.ok!==false}});
+ if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind,text:e.text,ok:e.ok!==false}});kkCmdApplyEvents(botEvents);
   wlRecords=(st.wl_records||[]).map(function(r){return{name:r.name,username:r.username,code:r.code||"",role:r.role,at:(r.at||0)*1000,status:r.status==="passed"?"pass":r.status==="rejected"?"reject":r.status==="history"?"wait":"wait",detail:r.detail||""}});
   if(st.bot){var bs=document.getElementById("botState");if(bs)bs.textContent=st.bot.online?"机器人在线":"机器人离线";}
  }
@@ -3282,7 +3320,7 @@ applyReal:function(d){
   }}
  /* 重渲染不抢正在填写的框：值与光标原样保留；区名编辑中不重建分区格；简报已选巡逻区不重掷 */
  kkPreserveFocus(function(){
-  [initSendSelects,function(){syncTaskUI(true)},renderBriefPreview,function(){if(!zoneEditing)renderZones()},renderTaskList,renderRecs,renderPlayers,renderBc,renderLive,syncWlSelects,renderWlFormat,renderPreview,function(){syncAlertSelects(alertSel.guildId,alertSel.channelId)}].forEach(function(f){try{f()}catch(e){}});
+  [initSendSelects,function(){syncTaskUI(true)},renderBriefPreview,function(){if(!zoneEditing)renderZones()},renderTaskList,renderRecs,renderPlayers,renderBc,renderLive,syncWlSelects,renderWlFormat,renderPreview,renderSendRecords,renderBriefRecords,function(){syncAlertSelects(alertSel.guildId,alertSel.channelId)}].forEach(function(f){try{f()}catch(e){}});
  });
 },
 getPublish:function(){return{briefing:{tasks:briefTasks,zones:zones,online_broadcast:{guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds||[],mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:bcCfg.dailyStats}},
@@ -3293,6 +3331,8 @@ getBc:function(){return{guildId:bcCfg.guildId,channelId:bcCfg.channelId}},
 isConnected:function(){return kkConnected},
 briefPreviewText:function(){var el=document.querySelector("#briefPreview .embed");return el?el.innerText:""},
 briefTarget:function(){var t=briefTasks[0]||{};return{guildId:t.guildId,channelId:t.channelId,roleId:t.roleId}},
+addCmdRecord:function(o){return kkCmdAdd({id:o.id,kind:o.kind,at:o.at||Date.now(),target:kkCmdTarget(o.guildId,o.channelId),title:o.title||kkCmdLabels[o.kind]||"指令"})},
+failCmdRecord:function(id,reason){kkCmdFail(id,reason)},
 toast:toast};
 })();
 </script>
