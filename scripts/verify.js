@@ -163,3 +163,10 @@ for(const k of ['kkWlBaselineV1','wlBaselinePersist','wlAfterBaseline','baseline
   if(!html.includes(k)){console.error('wl baseline persist missing',k);process.exit(1)}}
 if(html.includes('var curFilter="all",wlBaseline=null')){console.error('wl baseline memory-only back');process.exit(1)}
 console.log('verify v0.1.10 wl baseline persist ok');
+
+// 防回归 v0.1.10：配置下发瘦身，图片只带地址、记录不进配置、防超长40000
+for(const k of ['slimTask','slimZones','mapUrl:/^https?:']){
+  if(!html.includes(k)){console.error('publish slim missing',k);process.exit(1)}}
+for(const k of ['stripBigData','配置下发内容仍过长','35000']){
+  if(!adapter.includes(k)){console.error('publish strip missing',k);process.exit(1)}}
+console.log('verify v0.1.10 publish slim ok');
