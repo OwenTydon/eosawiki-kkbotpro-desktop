@@ -108,25 +108,44 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
 /* ===== 真实连接：KOOK 网关长连接秒级事件 + Talk 同步 ===== */
 (function () {
   if (!window.kkDesktop || !window.kkDesktop.kookStatus) return;
-  var cfgMsgId = '', talkChannel = '1221692995255066', refreshing = false, pending = false;
+  var cfgMsgId = '', talkChannel = '1221692995255066', refreshing = false, pending = false, connected = false;
   function toast(m) { if (window.__kkBridge && window.__kkBridge.toast) window.__kkBridge.toast(m); }
-  function tokenBar() {
-    if (document.getElementById('kkTokenBar')) return;
-    var bar = document.createElement('div');
-    bar.id = 'kkTokenBar';
-    bar.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;display:flex;gap:8px;align-items:center;background:rgba(13,18,24,.96);border:1px solid rgba(34,201,141,.45);border-radius:14px;padding:12px 14px;box-shadow:0 18px 44px rgba(0,0,0,.5);color:#e8f2ec;font-size:13px';
-    bar.innerHTML = '<span>首次连接：粘贴机器人令牌（只加密存本机）</span>' +
-      '<input id="kkTokenIn" type="password" placeholder="机器人 Token" style="width:260px;padding:8px 10px;border-radius:9px;border:1px solid #2a3a33;background:#0a0f13;color:#fff">' +
-      '<button id="kkTokenOk" style="padding:8px 14px;border-radius:9px;border:0;background:#22c98d;color:#06281b;font-weight:700;cursor:pointer">连接真实服务器</button>';
-    document.body.appendChild(bar);
-    document.getElementById('kkTokenOk').onclick = async function () {
-      var v = document.getElementById('kkTokenIn').value.trim();
-      if (!v) { toast('先粘贴机器人令牌'); return; }
-      await window.kkDesktop.kookSetToken(v);
-      bar.remove(); connect();
-    };
+  function tokenBar(errMsg) {
+    var bar = document.getElementById('kkTokenBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'kkTokenBar';
+      bar.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:min(920px,94vw);background:rgba(13,18,24,.97);border:1px solid rgba(34,201,141,.45);border-radius:14px;padding:12px 14px;box-shadow:0 18px 44px rgba(0,0,0,.5);color:#e8f2ec;font-size:13px';
+      bar.innerHTML = '<span>首次连接：粘贴机器人令牌（只加密存本机）</span>' +
+        '<input id="kkTokenIn" type="password" placeholder="机器人 Token" style="width:260px;padding:8px 10px;border-radius:9px;border:1px solid #2a3a33;background:#0a0f13;color:#fff">' +
+        '<button id="kkTokenOk" style="padding:8px 14px;border-radius:9px;border:0;background:#22c98d;color:#06281b;font-weight:700;cursor:pointer">连接真实服务器</button>' +
+        '<div id="kkTokenErr" style="display:none;width:100%;color:#ff9d9d;line-height:1.5"></div>';
+      document.body.appendChild(bar);
+      var submit = async function () {
+        var input = document.getElementById('kkTokenIn'), btn = document.getElementById('kkTokenOk');
+        var v = input.value.trim();
+        if (!v) { tokenBar('先粘贴机器人令牌'); return; }
+        btn.disabled = true; btn.textContent = '验证令牌中…'; tokenBar('');
+        try {
+          var r = await window.kkDesktop.kookSetToken(v); // 主进程先验证令牌+服务器数，成功才保存
+          btn.textContent = '连接服务器中…';
+          var ok = await connect();
+          if (ok) { bar.remove(); toast('已连接真实服务器：' + (r.guildCount || '') + ' 个服务器 · 长连接秒级同步'); }
+          else { btn.disabled = false; btn.textContent = '重新连接'; }
+        } catch (e) {
+          btn.disabled = false; btn.textContent = '连接真实服务器';
+          tokenBar(String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': Error: /, ''));
+        }
+      };
+      document.getElementById('kkTokenOk').onclick = submit;
+      document.getElementById('kkTokenIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+    }
+    var err = document.getElementById('kkTokenErr');
+    if (err) { err.textContent = errMsg || ''; err.style.display = errMsg ? 'block' : 'none'; }
+    return bar;
   }
   async function refreshTalk() {
+    if (!connected) return;
     if (refreshing) { pending = true; return; }
     refreshing = true;
     try {
@@ -140,10 +159,18 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
   async function connect() {
     try {
       var dir = await window.kkDesktop.kookDirectory();
+      if (!dir || !dir.length) throw new Error('没读到服务器名单，机器人可能还没加入服务器');
+      connected = true;
       if (window.__kkBridge) window.__kkBridge.applyReal({ directory: dir, talk: { guildId: '5838815943523915', channelId: talkChannel } });
       await refreshTalk();
+      var bar = document.getElementById('kkTokenBar'); if (bar) bar.remove();
       toast('已连接真实服务器：' + dir.length + ' 个服务器 · 长连接秒级同步');
-    } catch (e) { toast('连接失败：' + (e.message || e)); tokenBar(); }
+      return true;
+    } catch (e) {
+      connected = false;
+      tokenBar('连接失败：' + String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': Error: /, ''));
+      return false;
+    }
   }
   window.kkDesktop.onKookEvent(function (ev) {
     if (ev.type === 'event') refreshTalk(); // 网关事件到达立刻拉 Talk，秒级

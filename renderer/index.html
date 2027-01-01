@@ -591,7 +591,8 @@ body.light .dd-panel{box-shadow:0 30px 60px rgba(30,50,80,.30),0 0 0 1px rgba(21
 .rec-row .tag{margin-left:auto;flex:none}
 /* 审核记录（方案一最新版）：整卡吸顶；列表纵向匀速不停循环滚动（内容复制一份首尾相接），
    上下边缘渐变淡入淡出，悬停/聚焦/按住时暂停方便看清；条数少到一屏放得下时静止显示、不硬滚 */
-.rec-card{position:sticky;top:14px;z-index:30}
+.rec-sticky-group{position:sticky;top:14px;z-index:30;display:flex;flex-direction:column;gap:14px;max-height:calc(100dvh - 112px);overflow-y:auto;padding:2px;border-radius:18px;background:var(--bg2)}
+.rec-card{position:relative}
 .rec-card.is-stuck{border-color:rgba(34,201,141,.55);box-shadow:0 22px 48px rgba(0,0,0,.45),0 0 0 1px rgba(34,201,141,.18),inset 0 1px 0 rgba(255,255,255,.07)}
 body.light .rec-card.is-stuck{box-shadow:0 22px 44px rgba(30,50,80,.24),0 0 0 1px rgba(21,168,115,.22)}
 .rec-hint{font-size:11.5px;color:var(--faint);white-space:nowrap}
@@ -605,7 +606,7 @@ body.light .rec-card.is-stuck{box-shadow:0 22px 44px rgba(30,50,80,.24),0 0 0 1p
 .rec-group .rec:last-child{border-bottom:1px dashed var(--line)}
 #recList:not(.is-looping) .rec-group[aria-hidden="true"]{display:none}
 #recList .rec:hover{transform:none;padding-left:4px;padding-right:4px}
-@media(max-width:760px){#recList{max-height:326px}#recList.is-looping{height:326px}.rec-card{top:10px}}
+@media(max-width:760px){#recList{max-height:326px}#recList.is-looping{height:326px}.rec-sticky-group{top:10px;max-height:calc(100dvh - 150px)}}
 @media (prefers-reduced-motion:reduce){
   #recList.is-looping{overflow-y:auto;-webkit-mask-image:none;mask-image:none}
   #recList.is-looping .rec-track{animation:none}
@@ -1104,6 +1105,7 @@ body.light .num-btn:hover{color:var(--green2)}
               <div class="seg" id="atModeSeg"><button data-at="none">不 @</button><button data-at="all">@全体成员</button><button data-at="role">@某个身份组</button></div>
               <div id="atRoleWrap" style="display:none"><label class="fl" for="taskRole">选择身份组（来自目标服务器）</label><select class="inp" id="taskRole" data-caption="选择身份组"><option>加载中</option></select></div>
               <div class="sw-row"><div><b>启用这个任务</b><p>停用期间不会发送，倒计时跳到下一个启用任务。</p></div><button class="switch" id="taskEnabledSw" aria-label="启用这个任务"></button></div>
+              <div class="sw-row"><div><b>暂停这个任务</b><p id="taskPauseDesc">暂停后不自动发送，恢复后按原时间继续。</p></div><button class="mini-btn" id="taskPauseBtn">暂停任务</button></div>
               <div class="sw-row"><div><b>随机天气</b><p>天气行出现在值班警长下、巡逻区域上；关闭则整行消失、编号顺延。</p></div><button class="switch" id="taskWeatherSw" aria-label="随机天气"></button></div>
               <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:6px">
                 <button class="mini-btn" id="wxRoll">随机一版天气看看</button>
@@ -1182,7 +1184,8 @@ body.light .num-btn:hover{color:var(--green2)}
           <p class="note">扫描读最近 50 条消息：认出的有效申请都进记录，等待授权组回应的记「待人工」并写清原因，非授权成员打的表情不算数；已通过/已拒绝去重不重复处理。点了「从现在开始」或打开复审后，只处理基线之后发的申请。</p>
         </div>
         <div class="grid cols-2">
-          <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+          <div style="min-width:0">
+          <div class="rec-sticky-group" id="recStickyGroup">
           <div class="card rise rec-card" id="recCard" style="--i:1">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <h3 style="margin:0">审核记录</h3><span class="tag tag-b" id="recCount">共 0 条</span><span class="rec-hint">纵向循环滚动 · 悬停暂停</span>
@@ -1203,6 +1206,7 @@ body.light .num-btn:hover{color:var(--green2)}
             <h3>今日审核小结</h3>
             <div style="margin-top:10px" id="wlSummaryBars"></div>
             <p class="desc" style="margin-top:8px">暂无处理记录。</p>
+          </div>
           </div>
           </div>
           <div style="display:flex;flex-direction:column;gap:14px">
@@ -2191,7 +2195,7 @@ function rollWx(){var w=WEATHER_POOL[Math.floor(Math.random()*WEATHER_POOL.lengt
   var south=14+Math.floor(Math.random()*16);
   return{name:w.name,icon:w.icon,tip:w.tip,south:south,north:south-(3+Math.floor(Math.random()*3))}}
 var wx=null;
-function newTask(){return{name:"",enabled:false,time:"",guildId:"",channelId:"",place:"",postal:"",division:"",sheriff:"",min:4,max:6,atMode:"none",roleId:"",weather:false,parts:[],jurs:[]}}
+function newTask(){return{name:"",enabled:false,paused:false,time:"",guildId:"",channelId:"",place:"",postal:"",division:"",sheriff:"",min:4,max:6,atMode:"none",roleId:"",weather:false,parts:[],jurs:[]}}
 var briefTasks=[newTask()];
 var briefIdx=0,briefSaved=JSON.stringify(briefTasks),pickedZones=[];
 var zones=[];
@@ -2356,7 +2360,7 @@ var taskWeatherSw=bindSwitch("#taskWeatherSw",true,function(v){task().weather=v;
 function renderTaskList(){
   $("#taskList").innerHTML=briefTasks.map(function(t,i){
     var g=guildOf(t.guildId),c=channelOf(g,t.channelId);
-    return '<button class="task-row'+(i===briefIdx?" on":"")+'" data-task="'+i+'"><span style="flex:1;min-width:0"><b>'+esc(t.name||"未命名任务")+"</b><p>"+(t.time?"每日 "+t.time:"未设置时间")+" · "+esc(g.name.split("|")[0].trim())+(c.id?" · # "+esc(c.name):"")+'</p></span><span class="tag '+(t.enabled?"tag-g":"tag-r")+'">'+(t.enabled?"启用":"停用")+"</span></button>";
+    return '<button class="task-row'+(i===briefIdx?" on":"")+'" data-task="'+i+'"><span style="flex:1;min-width:0"><b>'+esc(t.name||"未命名任务")+"</b><p>"+(t.time?"每日 "+t.time:"未设置时间")+" · "+esc(g.name.split("|")[0].trim())+(c.id?" · # "+esc(c.name):"")+'</p></span><span class="tag '+(t.paused?"tag-a":t.enabled?"tag-g":"tag-r")+'">'+(t.paused?"已暂停":t.enabled?"启用":"停用")+"</span></button>";
   }).join("");
   $$("[data-task]").forEach(function(b){b.addEventListener("click",function(){briefIdx=+b.dataset.task;syncTaskUI()})});
 }
@@ -2370,10 +2374,11 @@ function syncTaskUI(){
   $("#taskPlace").value=t.place||"";$("#taskPostal").value=t.postal||"";$("#taskDivision").value=t.division||"";$("#taskSheriff").value=t.sheriff||"";
   $$("#atModeSeg [data-at]").forEach(function(b){b.classList.toggle("on",b.dataset.at===t.atMode)});
   $("#atRoleWrap").style.display=t.atMode==="role"?"":"none";
-  taskEnabledSw.set(t.enabled);taskWeatherSw.set(t.weather);
+  taskEnabledSw.set(t.enabled);taskWeatherSw.set(t.weather);var pb=$("#taskPauseBtn");if(pb)pb.textContent=t.paused?"恢复任务":"暂停任务";var pd=$("#taskPauseDesc");if(pd)pd.textContent=t.paused?"已暂停：不会自动发送，点恢复后按原时间继续。":"暂停后不自动发送，恢复后按原时间继续。";
   $("#zoneMin").value=t.min;$("#zoneMax").value=t.max;
   rollZones(true);renderZones();renderBriefPreview();renderMapStatus();
 }
+$("#taskPauseBtn").addEventListener("click",function(){var t=task();t.paused=!t.paused;toast(t.paused?"任务已暂停，不会自动发送，保存全部任务后下发":"任务已恢复，保存全部任务后下发");syncTaskUI();briefDirtyCheck();tickBrief()});
 $("#taskName").addEventListener("input",function(){task().name=this.value;renderTaskList();briefDirtyCheck()});
 $("#taskPlace").addEventListener("input",function(){task().place=this.value;renderBriefPreview()});
 $("#taskPostal").addEventListener("input",function(){task().postal=this.value;renderBriefPreview()});
@@ -2455,7 +2460,7 @@ function setFlip(id,val){var el=$(id);if(!el)return;var b=el.querySelector("b");
   if(b.textContent!==val){b.textContent=val;el.classList.remove("tick");void el.offsetWidth;el.classList.add("tick")}}
 function tickBrief(){
   var now=new Date();
-  var cands=briefTasks.filter(function(t){return t.enabled&&t.time}).map(function(t){
+  var cands=briefTasks.filter(function(t){return t.enabled&&!t.paused&&t.time}).map(function(t){
     var p=t.time.split(":").map(Number),d=new Date();d.setHours(p[0],p[1],p[2],0);
     if(d.getTime()<=now.getTime())d.setDate(d.getDate()+1);
     return{task:t,at:d.getTime()};
@@ -2468,8 +2473,8 @@ function tickBrief(){
     $("#navBrief").textContent=next.task.time.slice(0,5);
   }else{
     setFlip("#fH","--");setFlip("#fM","--");setFlip("#fS","--");
-    $("#briefNextDesc").textContent="没有启用的简报任务，启用一个任务后这里显示倒计时。";
-    $("#navBrief").textContent="停用";
+    $("#briefNextDesc").textContent=briefTasks.some(function(t){return t.paused})?"简报任务已暂停，不会自动发送，恢复后这里显示倒计时。":"没有启用的简报任务，启用一个任务后这里显示倒计时。";
+    $("#navBrief").textContent=briefTasks.some(function(t){return t.paused})?"已暂停":"停用";
   }
   var dayPct=((now.getHours()*3600+now.getMinutes()*60+now.getSeconds())/86400)*100;
   $("#ringPct").textContent=Math.floor(dayPct)+"%";
@@ -2538,14 +2543,14 @@ $("#recSearch").addEventListener("input",renderRecs);
 })();
 /* 审核记录吸顶后加一层投影，和从它下面滑过去的内容分开 */
 (function(){
-  var main=$(".main"),card=$("#recCard"),stuck=false;
+  var main=$(".main"),card=$("#recStickyGroup")||$("#recCard"),stuck=false;
   function syncStuck(){
     var on=false;
     if(card.offsetParent!==null){
       var top=parseFloat(getComputedStyle(card).top)||0;
       on=card.getBoundingClientRect().top<=main.getBoundingClientRect().top+top+0.5&&main.scrollTop>0;
     }
-    if(on!==stuck){stuck=on;card.classList.toggle("is-stuck",on)}
+    if(on!==stuck){stuck=on;card.classList.toggle("is-stuck",on);var rc=$("#recCard");if(rc)rc.classList.toggle("is-stuck",on)}
   }
   main.addEventListener("scroll",syncStuck,{passive:true});
   window.addEventListener("resize",syncStuck);
@@ -3084,7 +3089,7 @@ document.addEventListener("pointerdown",function(e){
 })();
 window.__kkBridge={getBridgeKey:function(){return bridgeKey},applyLinkRates:applyLinkRates,
 applyReal:function(d){
- if(d.directory&&d.directory.length){DIRECTORY=d.directory;talkGuild=d.talk?d.talk.guildId:DIRECTORY[0].id;talkChannel=d.talk?d.talk.channelId:"";
+ if(d.directory&&d.directory.length){DIRECTORY=d.directory;talkGuild=d.talk?d.talk.guildId:DIRECTORY[0].id;talkChannel={guildId:talkGuild,channelId:d.talk?d.talk.channelId:""};
   if(!guildById(sendGuild))sendGuild=DIRECTORY[0].id;var g=guildById(sendGuild);if(g&&g.channels[0])sendChannel=g.channels[0].id;}
  if(d.online){var o=d.online;snapAt=(o.updated_at||0)*1000;players=(o.players||[]).map(function(p){return{name:p.name||p.role_name||"未知角色",dept:p.job||p.dept||"",rank:p.rank||"",duty:!!p.duty,loginMin:p.online_min||p.login_min||0,color:"#22c98d"}});}
  if(d.status){var st=d.status;botEvents=(st.events||[]).map(function(e){return{at:(e.at||0)*1000,kind:e.kind,text:e.text,ok:e.ok!==false}});
@@ -3094,12 +3099,12 @@ applyReal:function(d){
  if(d.config){var c=d.config;if(c.briefing){if(c.briefing.tasks&&c.briefing.tasks.length)briefTasks=c.briefing.tasks;zones=c.briefing.zones||zones;
    if(c.briefing.online_broadcast){var bc=c.briefing.online_broadcast;bcCfg.guildId=bc.guildId||"";bcCfg.channelId=bc.channelId||"";bcCfg.mode=bc.mode||"refresh";bcCfg.refreshMin=bc.refreshMin||5;bcCfg.newMin=bc.newMin||60;}}
   if(c.whitelist){var w=c.whitelist;wlCfg={enabled:!!w.enabled,guildId:w.guildId||"",channelId:w.channelId||"",roleIds:w.roleIds||[],fallbackRoleId:w.fallbackRoleId||"",labels:w.labels||wlCfg.labels,passEmoji:w.passEmoji||"✅",rejectEmoji:w.rejectEmoji||"❌",review:!!w.review,testMode:!!w.testMode,txUrl:wlCfg.txUrl,txTested:wlCfg.txTested};}
-  if(c.talk_channel_id)talkChannel=c.talk_channel_id;}
+  if(c.talk_channel_id)talkChannel={guildId:talkGuild||talkChannel.guildId,channelId:c.talk_channel_id};}
  [initSendSelects,syncTaskUI,renderBriefPreview,renderZones,renderTaskList,renderRecs,renderPlayers,renderBc,renderLive,syncWlSelects,renderWlFormat,renderPreview].forEach(function(f){try{f()}catch(e){}});
 },
 getPublish:function(){return{briefing:{tasks:briefTasks,zones:zones,online_broadcast:{guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds||[],mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:true}},
  whitelist:{enabled:wlCfg.enabled,guildId:wlCfg.guildId,channelId:wlCfg.channelId,roleIds:wlCfg.roleIds,fallbackRoleId:wlCfg.fallbackRoleId,labels:wlCfg.labels,passEmoji:wlCfg.passEmoji,rejectEmoji:wlCfg.rejectEmoji,review:wlCfg.review,testMode:wlCfg.testMode},
- talk:{guildId:talkGuild,channelId:talkChannel}}},
+ talk:{guildId:talkGuild||talkChannel.guildId,channelId:talkChannel.channelId}}},
 getSend:function(){return{guildId:sendGuild,channelId:sendChannel,title:draft.title,body:draft.body,footer:draft.footer,color:draft.color,atAll:draft.atAll}},
 briefPreviewText:function(){var el=document.querySelector("#briefPreview .embed");return el?el.innerText:""},
 briefTarget:function(){var t=briefTasks[0]||{};return{guildId:t.guildId,channelId:t.channelId,roleId:t.roleId}},

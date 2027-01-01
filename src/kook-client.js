@@ -20,12 +20,34 @@ class KookClient {
   loadToken() {
     try {
       const buf = fs.readFileSync(this.tokenPath());
-      this.token = this.safeStorage.isEncryptionAvailable()
+      const raw = this.safeStorage.isEncryptionAvailable()
         ? this.safeStorage.decryptString(buf) : buf.toString('utf8');
+      this.token = KookClient.normalizeToken(raw);
     } catch (_) { this.token = ''; }
   }
+  static normalizeToken(t) {
+    // 容忍粘贴时带上的引号、Bot 前缀、换行空格
+    return String(t || '').trim().replace(/^["']|["']$/g, '').replace(/^Bot\s+/i, '').replace(/\s+/g, '');
+  }
+  async validateAndSetToken(t) {
+    const token = KookClient.normalizeToken(t);
+    if (!token) throw new Error('先粘贴机器人令牌');
+    const old = this.token;
+    this.token = token;
+    let guilds;
+    try {
+      const g = await this.api('GET', '/guild/list?page=1&page_size=50');
+      guilds = g.items || [];
+    } catch (e) {
+      this.token = old;
+      throw new Error('令牌验证失败：' + (e.message || e) + '。请确认粘贴的是机器人 Token 本身（不要带 Bot 前缀），且机器人已加入服务器');
+    }
+    if (!guilds.length) { this.token = old; throw new Error('令牌有效但机器人还没加入任何服务器，先把机器人拉进服务器再连接'); }
+    this.setToken(token);
+    return { ok: true, guildCount: guilds.length, guilds: guilds.map(g => g.name) };
+  }
   setToken(t) {
-    this.token = String(t || '').trim();
+    this.token = KookClient.normalizeToken(t);
     fs.mkdirSync(path.dirname(this.tokenPath()), { recursive: true });
     const buf = this.safeStorage.isEncryptionAvailable()
       ? this.safeStorage.encryptString(this.token) : Buffer.from(this.token, 'utf8');
@@ -37,13 +59,19 @@ class KookClient {
   hasToken() { return !!this.token; }
   async api(method, p, body) {
     if (!this.token) throw new Error('尚未填写机器人令牌');
-    const r = await fetch(API + p, {
-      method,
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bot ' + this.token },
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    let r;
+    try {
+      r = await fetch(API + p, {
+        method,
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bot ' + this.token },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch (e) {
+      throw new Error(e.name === 'TimeoutError' ? '连接 KOOK 超时（15 秒），检查网络/代理后重试' : '连不上 KOOK：' + (e.message || e));
+    }
     const d = await r.json().catch(() => ({}));
-    if (d.code !== 0) throw new Error(d.message || ('KOOK 接口错误 ' + d.code));
+    if (d.code !== 0) throw new Error((d.message || ('KOOK 接口错误 ' + d.code)) + (d.code ? '（' + d.code + '）' : ''));
     return d.data;
   }
   async directory() {
@@ -51,10 +79,9 @@ class KookClient {
     const guilds = g.items || [];
     const out = [];
     for (const guild of guilds) {
-      const [view, roles] = await Promise.all([
-        this.api('GET', '/guild/view?guild_id=' + guild.id),
-        this.api('GET', '/guild-role/list?guild_id=' + guild.id + '&page=1&page_size=100'),
-      ]);
+      // 单个服务器/身份组接口失败不拖垮全部三服务器
+      const view = await this.api('GET', '/guild/view?guild_id=' + guild.id).catch(() => ({ channels: [] }));
+      const roles = await this.api('GET', '/guild-role/list?guild_id=' + guild.id + '&page=1&page_size=100').catch(() => ({ items: [] }));
       const chans = view.channels || [];
       const groups = chans.filter(c => c.is_category || c.type === 0);
       const groupName = id => (groups.find(x => String(x.id) === String(id)) || {}).name || '未分组';
