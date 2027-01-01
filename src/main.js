@@ -56,7 +56,7 @@ function ensureKook() {
   return kook;
 }
 ipcMain.handle('kook:status', () => ({ hasToken: ensureKook().hasToken(), gateway: !!ensureKook().wsAlive }));
-ipcMain.handle('kook:setToken', (_e, t) => ensureKook().setToken(t));
+ipcMain.handle('kook:setToken', (_e, t) => ensureKook().validateAndSetToken(t));
 ipcMain.handle('kook:directory', () => ensureKook().directory());
 ipcMain.handle('kook:talk', (_e, ch) => ensureKook().talkRead(ch));
 ipcMain.handle('kook:publishConfig', (_e, cfg, ch, msgId) => ensureKook().publishConfig(cfg, ch, msgId));

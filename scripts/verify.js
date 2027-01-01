@@ -33,3 +33,16 @@ console.log('verify no-demo + update feed ok');
 const motions=['badgeFloat','blink','blip','bob','dashFlow','eqb','feedIn','feedPing','feedPingB','flipIn','iconPop','nodeSquash','numDown','numShake','numUp','onesFlip','packetBack','packetGo','pageIn','pageInBack','ping','ping2','pop','popOut','recIn','recLoop','rippleGo','rise','rollIn','rollOut','rot','rowIn','sheen','sweep','tickWave'];
 for(const m of motions){ if(!html.includes('@keyframes '+m)) throw new Error('missing motion '+m); }
 console.log('verify motion list ok', motions.length);
+
+// 防回归：令牌先验证后保存、错误显示在连接框内、Talk频道对象不被字符串覆盖
+const client=fs.readFileSync(path.join(root,'src/kook-client.js'),'utf8');
+if(!client.includes('validateAndSetToken')||!client.includes('normalizeToken')){console.error('token validate missing');process.exit(1)}
+if(!adapter.includes('kkTokenErr')||!adapter.includes('验证令牌中')){console.error('token error UI missing');process.exit(1)}
+if(html.includes('talkChannel=d.talk?d.talk.channelId')){console.error('talkChannel corrupted to string');process.exit(1)}
+console.log('verify token connect ok');
+
+if(!html.includes('taskPauseBtn')||!html.includes('已暂停')||!html.includes('!t.paused')){console.error('brief pause missing');process.exit(1)}
+console.log('verify brief pause ok');
+
+if(!html.includes('rec-sticky-group')||html.includes('.rec-card{position:sticky')){console.error('rec sticky group missing');process.exit(1)}
+console.log('verify rec sticky group ok');
