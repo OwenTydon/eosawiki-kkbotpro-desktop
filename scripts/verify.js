@@ -9,3 +9,10 @@ if (pkg.build.publish[0].repo !== 'eosawiki-kkbotpro-desktop') process.exit(1);
 const all = ['src/main.js','src/preload.js','renderer/desktop-adapter.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
 if (/fer_bridge_|bot[_-]?token\s*[:=]\s*['"][^'"]+|txadmin.*password\s*[:=]\s*['"][^'"]+/i.test(all)) { console.error('secret-like hardcode'); process.exit(1); }
 console.log('verify ok: UI markers', must.length, 'html bytes', Buffer.byteLength(html));
+// 自检扩展：关键动效/控件标记与适配层防回归
+const extra=['flip-card','ones','recLoop','num-wrap','keyBox','mapViewBtn','talkBtn','updMask','liveRateNow'];
+const miss2=extra.filter(k=>!html.includes(k)); if(miss2.length){console.error('missing extra',miss2);process.exit(1)}
+const adapter=fs.readFileSync(path.join(root,'renderer/desktop-adapter.js'),'utf8');
+if(adapter.includes("copyText(t.textContent")){console.error('key copy must not copy masked text');process.exit(1)}
+if(!adapter.includes('downloadUpdate')||!adapter.includes('installUpdate')){console.error('update wiring missing');process.exit(1)}
+console.log('verify extra ok',extra.length);

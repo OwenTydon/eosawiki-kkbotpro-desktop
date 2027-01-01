@@ -1,1 +1,55 @@
-{"build":{"appId":"asia.eosawiki.kkbotpro.desktop","asar":true,"directories":{"output":"dist"},"files":["src/**/*","renderer/**/*","config/**/*","package.json"],"nsis":{"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true,"oneClick":false},"productName":"EOSA KOOK Bot Pro","publish":[{"owner":"OwenTydon","provider":"github","releaseType":"release","repo":"eosawiki-kkbotpro-desktop"}],"win":{"artifactName":"${productName}-${version}-${arch}.${ext}","target":["nsis","portable"]}},"dependencies":{"electron-updater":"^6.3.9"},"description":"EOSA KOOK Bot Pro Windows 桌面应用","devDependencies":{"electron":"^33.2.1","electron-builder":"^25.1.8"},"main":"src/main.js","name":"eosawiki-kkbotpro-desktop","private":true,"scripts":{"check":"node --check src/main.js && node --check src/preload.js && node --check renderer/desktop-adapter.js && node scripts/verify.js","dist:win":"electron-builder --win nsis portable","pack:win":"electron-builder --win --dir","start":"electron ."},"version":"0.1.0"}
+{
+  "build": {
+    "appId": "asia.eosawiki.kkbotpro.desktop",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "config/**/*",
+      "package.json"
+    ],
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "oneClick": false
+    },
+    "productName": "EOSA KOOK Bot Pro",
+    "publish": [
+      {
+        "owner": "OwenTydon",
+        "provider": "github",
+        "releaseType": "release",
+        "repo": "eosawiki-kkbotpro-desktop"
+      }
+    ],
+    "win": {
+      "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "description": "EOSA KOOK Bot Pro Windows 桌面应用",
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "main": "src/main.js",
+  "name": "eosawiki-kkbotpro-desktop",
+  "private": true,
+  "scripts": {
+    "check": "node --check src/main.js && node --check src/preload.js && node --check renderer/desktop-adapter.js && node scripts/verify.js",
+    "dist:win": "electron-builder --win nsis portable",
+    "pack:win": "electron-builder --win --dir",
+    "start": "electron ."
+  },
+  "version": "0.1.1"
+}
