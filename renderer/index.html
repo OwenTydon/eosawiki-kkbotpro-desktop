@@ -1127,7 +1127,7 @@ body.light #updNotes code{color:var(--green2)}
               <p class="note" style="margin:0;overflow-wrap:anywhere;word-break:break-word">每个时间每天只有一次机会，已过的时间不补发，只能等明天同一时间。后台按最新保存的配置运行。</p>
               <div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap">
                 <button class="btn btn-p" id="briefNow">立即发送当前任务</button>
-                <button class="btn btn-g" id="briefSaveTop">保存全部任务</button>
+                <button class="btn btn-g" id="briefSaveTop">保存当前任务</button>
                 <span class="tag tag-a" id="briefDirty" style="align-self:center;display:none">有未保存修改</span>
               </div>
             </div>
@@ -1136,7 +1136,7 @@ body.light #updNotes code{color:var(--green2)}
         <div class="grid cols-2">
           <div style="display:flex;flex-direction:column;gap:14px">
             <div class="card rise" style="--i:1">
-              <h3>简报任务</h3><p class="desc">点任务名切换当前任务；新增、复制、删除后记得保存全部任务。</p>
+              <h3>简报任务</h3><p class="desc">点任务名切换当前任务；每个任务独立保存，只保存当前编辑的任务，不连带覆盖其他任务。</p>
               <div id="taskList" style="display:flex;flex-direction:column;gap:9px;margin-top:12px"></div>
               <div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap">
                 <button class="mini-btn" id="taskAdd">＋ 新增任务</button>
@@ -1145,7 +1145,7 @@ body.light #updNotes code{color:var(--green2)}
               </div>
             </div>
             <div class="card rise" style="--i:2">
-              <h3>任务设置</h3><p class="desc">保存全部任务后立即生效，只认最新保存的时间。</p>
+              <h3>任务设置</h3><p class="desc">保存当前任务后立即生效，只认当前任务最新保存的时间。</p>
               <label class="fl" for="taskName">任务名</label><input class="inp" id="taskName">
               <label class="fl">发送时间</label>
               <button class="dd-btn" id="taskTimeBtn" type="button"><span class="dd-ic" style="--tone:#4da3ff">◷</span><span class="dd-main"><span class="dd-val" id="taskTimeVal">未设置</span><span class="dd-sub">点开滚轮点选时 · 分 · 秒</span></span><span class="dd-chev"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
@@ -1172,7 +1172,7 @@ body.light #updNotes code{color:var(--green2)}
                 <span class="note" style="margin:0" id="wxNote"></span>
               </div>
               <p class="note">全境同一种天气，只差温度：北部比南部凉 3–5 度；安全提醒随天气走。</p>
-              <button class="btn btn-p btn-block" id="briefSave" style="margin-top:13px;padding:12px">保存全部任务</button>
+              <button class="btn btn-p btn-block" id="briefSave" style="margin-top:13px;padding:12px">保存当前任务</button>
             </div>
             <div class="card rise" style="--i:3">
               <h3>巡逻范围</h3><p class="desc">规划图原图平时不显示，只显示按钮，点开才看上传的原图。上传识别、分区与辖区选择都在这里；分区大字是代码、小字是具体巡逻区名，确认后才生效。</p>
@@ -2339,7 +2339,7 @@ function rollWx(){var w=WEATHER_POOL[Math.floor(Math.random()*WEATHER_POOL.lengt
 var wx=null;
 function newTask(){return{name:"",enabled:false,paused:false,time:"",guildId:"",channelId:"",place:"",postal:"",division:"",sheriff:"",min:4,max:6,atMode:"none",roleId:"",weather:false,parts:[],jurs:[]}}
 var briefTasks=[newTask()];
-var briefIdx=0,briefSaved=JSON.stringify(briefTasks),pickedZones=[];
+var briefIdx=0,briefSavedTasks=[JSON.stringify(briefTasks[0])],pickedZones=[];/* 每任务独立保存快照：只保存当前任务，其他任务未保存修改不连带下发 */
 var zones=[];
 function mapSvgUrl(zoneList){
   var cells=zoneList.map(function(z,i){var x=20+(i%4)*150,y=20+Math.floor(i/4)*120;
@@ -2360,7 +2360,7 @@ function rollZones(silent){
   var start=Math.floor(Math.random()*Math.max(1,pool.length-count+1));
   pickedZones=pool.slice(start,start+count);
 }
-function briefDirtyCheck(){$("#briefDirty").style.display=JSON.stringify(briefTasks)===briefSaved?"none":""}
+function briefDirtyCheck(){var cur=JSON.stringify(task());$("#briefDirty").style.display=cur===briefSavedTasks[briefIdx]?"none":"";$("#briefDirty").textContent="当前任务有未保存修改"}
 function renderBriefPreview(){
   var t=task(),lines=[],n=0;
   function line(label,val){n++;lines.push("<b>"+n+". "+label+"</b>："+esc(val))}
@@ -2636,15 +2636,15 @@ $("#taskChannel").addEventListener("change",function(){kkMarkEdit("brief");task(
 $("#taskRole").addEventListener("change",function(){kkMarkEdit("brief");task().roleId=this.value;briefDirtyCheck()});
 $$("#atModeSeg [data-at]").forEach(function(b){b.addEventListener("click",function(){
   kkMarkEdit("brief");task().atMode=b.dataset.at;syncTaskUI()})});
-$("#taskAdd").addEventListener("click",function(){kkMarkEdit("brief");briefTasks.push(newTask());briefIdx=briefTasks.length-1;syncTaskUI();toast("已新增任务，改完记得保存全部任务")});
+$("#taskAdd").addEventListener("click",function(){kkMarkEdit("brief");briefTasks.push(newTask());briefSavedTasks.push(null);briefIdx=briefTasks.length-1;syncTaskUI();toast("已新增任务，改完记得保存当前任务")});
 $("#taskCopy").addEventListener("click",function(){
   kkMarkEdit("brief");var copy=JSON.parse(JSON.stringify(task()));copy.name=copy.name+" 副本";
-  briefTasks.splice(briefIdx+1,0,copy);briefIdx++;syncTaskUI();toast("已复制当前任务");
+  briefTasks.splice(briefIdx+1,0,copy);briefSavedTasks.splice(briefIdx+1,0,null);briefIdx++;syncTaskUI();toast("已复制当前任务");
 });
 $("#taskDelete").addEventListener("click",function(){
   if(briefTasks.length<=1){toast("至少保留一个简报任务");return}
-  confirmModal("删除任务","确定删除简报任务「"+esc(task().name)+"」？保存全部任务后生效。","删除",function(){
-    kkMarkEdit("brief");briefTasks.splice(briefIdx,1);briefIdx=Math.max(0,briefIdx-1);syncTaskUI();toast("任务已删除，保存后生效")});
+  confirmModal("删除任务","确定删除简报任务「"+esc(task().name)+"」？保存当前任务后生效。","删除",function(){
+    kkMarkEdit("brief");briefTasks.splice(briefIdx,1);briefSavedTasks.splice(briefIdx,1);briefIdx=Math.max(0,briefIdx-1);syncTaskUI();toast("任务已删除，保存后生效")});
 });
 function openTimePicker(current,onConfirm){
   var parts=(current||"").split(":").map(Number),vals=[parts[0]||0,parts[1]||0,parts[2]||0],maxes=[23,59,59],labs=["时","分","秒"];
@@ -2680,13 +2680,23 @@ function openTimePicker(current,onConfirm){
 $("#taskTimeBtn").addEventListener("click",function(){
   openTimePicker(task().time,function(time){
     kkMarkEdit("brief");task().time=time;$("#taskTimeVal").textContent=time;renderTaskList();briefDirtyCheck();
-    toast("发送时间已选好：每日 "+time+"，保存全部任务后生效");
+    toast("发送时间已选好：每日 "+time+"，保存当前任务后生效");
   });
 });
 function saveBrief(){
-  briefSaved=JSON.stringify(briefTasks);kkPending.brief=kkSnap({tasks:briefTasks,zones:zones});kkEdit.brief=false;briefDirtyCheck();
-  if(kkConnected){kkMark("briefSave");toast("全部简报任务已保存，正在下发到机器人…")}
-  else toast("任务已保存到本地，尚未连接服务器，未下发");
+  briefSavedTasks[briefIdx]=JSON.stringify(task());
+  kkPending.brief=kkSnap({tasks:publishBriefTasks(),zones:zones});kkEdit.brief=false;briefDirtyCheck();
+  if(kkConnected){kkMark("briefSave");toast("当前任务「"+(task().name||"未命名")+"」已保存，正在下发到机器人…（只保存当前任务，其他任务不受影响）")}
+  else toast("当前任务已保存到本地，尚未连接服务器，未下发");
+}
+function publishBriefTasks(){
+  var out=[];
+  briefTasks.forEach(function(t,i){
+    if(i===briefIdx)out.push(t);
+    else if(briefSavedTasks[i])out.push(JSON.parse(briefSavedTasks[i]));
+    /* 其他未保存的新任务不连带下发 */
+  });
+  return out;
 }
 $("#briefSave").addEventListener("click",saveBrief);
 $("#briefSaveTop").addEventListener("click",saveBrief);
@@ -3417,12 +3427,12 @@ applyReal:function(d){
  if(d.config){var c=d.config;var remoteAt=((c.version||c.updated_at||0)*1000)||0;
   if(c.briefing){
    var remoteBrief={tasks:(c.briefing.tasks||[]).map(function(t){return Object.assign(newTask(),t)}),zones:c.briefing.zones||[]};
-   var briefDirtyNow=kkEdit.brief||JSON.stringify(briefTasks)!==briefSaved;
+   var briefDirtyNow=kkEdit.brief||JSON.stringify(task())!==briefSavedTasks[briefIdx];
    if(kkPending.brief&&kkSnap(remoteBrief)===kkPending.brief){delete kkPending.brief;briefDirtyNow=false;}
    if(!briefDirtyNow&&!kkPending.brief){
      if(remoteBrief.tasks.length){briefTasks=remoteBrief.tasks;briefIdx=Math.min(briefIdx,briefTasks.length-1);}
      if(c.briefing.zones&&!zoneEditing&&!pendingMap)zones=c.briefing.zones;
-     briefSaved=JSON.stringify(briefTasks);kkEdit.brief=false;
+     briefSavedTasks=briefTasks.map(function(t){return JSON.stringify(t)});kkEdit.brief=false;
    }
    if(c.briefing.online_broadcast){var bc=c.briefing.online_broadcast;
      var remoteBc={guildId:bc.guildId||"",channelId:bc.channelId||"",roleIds:(bc.roleIds||[]).map(String),mode:bc.mode==="new"?"new":"refresh",refreshMin:bc.refreshMin||5,newMin:bc.newMin||60,dailyStats:bc.dailyStats!==false};
@@ -3461,7 +3471,7 @@ applyReal:function(d){
   [initSendSelects,function(){syncTaskUI(true)},renderBriefPreview,function(){if(!zoneEditing)renderZones()},renderTaskList,renderRecs,renderPlayers,renderBc,renderLive,syncWlSelects,renderWlFormat,renderPreview,renderSendRecords,renderBriefRecords,function(){syncAlertSelects(alertSel.guildId,alertSel.channelId)}].forEach(function(f){try{f()}catch(e){}});
  });
 },
-getPublish:function(){return{briefing:{tasks:briefTasks,zones:zones,online_broadcast:{guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds||[],mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:bcCfg.dailyStats}},
+getPublish:function(){return{briefing:{tasks:publishBriefTasks(),zones:zones,online_broadcast:{guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds||[],mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:bcCfg.dailyStats}},
  whitelist:wlPublishObj(),
  talk:{guildId:talkGuild||talkChannel.guildId,channelId:talkChannel.channelId}}},
 getSend:function(){return{guildId:draft.guildId||sendGuild,channelId:draft.channelId||sendChannel,title:draft.title,body:(draft.segments||[]).map(function(s){return s.text}).filter(Boolean).join("\n\n"),footer:draft.footer,color:draft.color,atAll:draft.atAll,type:draft.type,table:draft.table}},
