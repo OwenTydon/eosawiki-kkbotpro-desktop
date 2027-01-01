@@ -367,7 +367,20 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     if (s.atAll) s.body = '(met)all(met) ' + (s.body || '');
     var card = [{ type: 'card', theme: 'secondary', color: s.color || '#22c98d', size: 'lg', modules: [] }];
     if (s.title) card[0].modules.push({ type: 'header', text: { type: 'plain-text', content: s.title } });
-    if (s.body) card[0].modules.push({ type: 'section', text: { type: 'kmarkdown', content: s.body } });
+    // 段落配图：先上传到 KOOK 拿到真实地址再组卡，预览有图真发必有图；上传失败整条不发、草稿保留
+    var segs = (s.segments && s.segments.length) ? s.segments : [{ text: s.body || '', pos: 'right', image: null }];
+    for (var si = 0; si < segs.length; si++) {
+      var seg = segs[si], imgUrl = '';
+      if (seg.image) {
+        if (!seg.image.dataUrl) throw new Error('第 ' + (si + 1) + ' 段图片还没读完，稍等两秒再发');
+        imgUrl = await window.kkDesktop.kookUploadImage(seg.image.dataUrl, seg.image.name);
+      }
+      var mod = { type: 'section', text: { type: 'kmarkdown', content: seg.text || ' ' } };
+      if (imgUrl && seg.pos === 'top') card[0].modules.push({ type: 'container', elements: [{ type: 'image', src: imgUrl }] });
+      if (imgUrl && (seg.pos === 'right' || seg.pos === 'left40')) mod.accessory = { type: 'image', src: imgUrl, size: 'lg', mode: seg.pos === 'right' ? 'right' : 'left' };
+      if (seg.text || imgUrl) card[0].modules.push(mod);
+      if (imgUrl && seg.pos === 'bottom') card[0].modules.push({ type: 'container', elements: [{ type: 'image', src: imgUrl }] });
+    }
     if (s.footer) card[0].modules.push({ type: 'context', elements: [{ type: 'kmarkdown', content: s.footer }] });
     await sendCmd('send_message', { channelId: s.channelId, type: 10, content: JSON.stringify(card) },
       { kind: 'send', guildId: s.guildId, channelId: s.channelId, title: s.title || '发送中心消息' });
