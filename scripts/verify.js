@@ -176,3 +176,8 @@ for(const k of ['pendingByTask','recogByTask','kkWithTimeout','识别组件加�
   if(!html.includes(k)){console.error('map recog fix missing',k);process.exit(1)}}
 if(html.includes('Tesseract.recognize(kkOcrVariant')){console.error('ocr without timeout back');process.exit(1)}
 console.log('verify v0.1.11 map recognition timeout/isolation ok');
+
+// 防回归 v0.1.11：分区编辑卡区名完整换行、南北开关与删除各一行对齐
+for(const k of ['zone-grid-edit','zone-edit','pz-name','pz-part','pz-del','data-pz-part-btn','minmax(196px,1fr)']){
+  if(!html.includes(k)){console.error('zone edit card layout missing',k);process.exit(1)}}
+console.log('verify v0.1.11 zone edit card layout ok');
