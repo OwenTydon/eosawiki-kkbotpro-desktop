@@ -78,7 +78,8 @@ class KookClient {
     return {
       hasToken: !!this.token,
       txUrl: v.txUrl || '', txUser: v.txUser || '', hasTxPass: !!v.txPass,
-      hasBridgeKey: !!v.bridgeKey, bridgeKeyMasked: mask(v.bridgeKey),
+      txOk: !!v.txOk, txMsg: v.txMsg || '',
+      hasBridgeKey: !!v.bridgeKey, bridgeKeyMasked: mask(v.bridgeKey), bridgeKey: v.bridgeKey || '',
       encrypted: this.safeStorage.isEncryptionAvailable(),
     };
   }
@@ -112,7 +113,10 @@ class KookClient {
     if (input && input.txUrl != null) v.txUrl = String(input.txUrl).trim();
     if (input && input.txUser != null) v.txUser = String(input.txUser).trim();
     if (input && input.txPass) v.txPass = String(input.txPass);
-    if (v.txUrl || v.txUser || v.txPass) result.tx = await this.testTxAdmin(v.txUrl, v.txUser, v.txPass);
+    if (v.txUrl || v.txUser || v.txPass) {
+      result.tx = await this.testTxAdmin(v.txUrl, v.txUser, v.txPass);
+      v.txOk = !!result.tx.ok; v.txMsg = result.tx.message || ''; // 连接状态以真实测试返回为准，全应用共用
+    }
     if (input && input.bridgeKey) {
       v.bridgeKey = String(input.bridgeKey).trim();
       result.bridge = { ok: true, message: /^[A-Za-z0-9]{40}$/.test(v.bridgeKey) ? '服务端读取密钥已加密保存' : '服务端读取密钥已加密保存（注意：不是 40 位字母数字，请核对）' };

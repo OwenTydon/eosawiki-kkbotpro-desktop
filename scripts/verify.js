@@ -122,3 +122,11 @@ for(const k of ["kind: 'send'","kind: 'status'",'clearSendDraft()']){
   if(!adapter.includes(k)){console.error('cmd record hook missing',k);process.exit(1)}}
 if(!html.includes('renderPreview,renderSendRecords,renderBriefRecords')){console.error('records refresh rerender missing');process.exit(1)}
 console.log('verify v0.1.9 cmd records + clear draft ok');
+
+// 防回归 v0.1.9：凭据只填一次共用存储，另一边只显示已连接/未连接，状态以真实返回为准
+for(const k of ['kkCred={token','setCredStatus','renderCredStatus','已在设置中共用同一份凭据','txGoSettings','__kkSaveBridge']){
+  if(!html.includes(k)){console.error('cred unify missing',k);process.exit(1)}}
+for(const k of ['syncCred','paintCredSections','kk-cred-edit','__kkSaveBridge']){
+  if(!adapter.includes(k)){console.error('cred unify adapter missing',k);process.exit(1)}}
+if(!client.includes('txOk')||!client.includes('v.txMsg')){console.error('tx status persist missing');process.exit(1)}
+console.log('verify v0.1.9 credential unify ok');

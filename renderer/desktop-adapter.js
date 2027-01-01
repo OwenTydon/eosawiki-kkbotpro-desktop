@@ -186,6 +186,19 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
   if (!window.kkDesktop || !window.kkDesktop.kookStatus) return;
   var cfgMsgId = '', talkChannel = '1221692995255066', refreshing = false, pending = false, connected = false;
   function toast(m) { if (window.__kkBridge && window.__kkBridge.toast) window.__kkBridge.toast(m); }
+  // 凭据统一同步：齿轮设置与各功能页共用同一份本机加密存储，任一处填写/修改全应用同步；
+  // 已连接以真实返回为准（令牌看服务器名单、txAdmin 看登录测试、密钥看服务器返回数据）
+  function syncCred(s) {
+    if (!s || !window.__kkBridge) return;
+    if (s.bridgeKey) window.__kkBridge.setBridgeKey(s.bridgeKey);
+    window.__kkBridge.setTx(s.txUrl || '', s.txUser || '', !!s.txOk);
+    window.__kkBridge.setCredStatus({
+      token: { filled: !!s.hasToken, ok: connected, msg: connected ? '已有服务器名单返回' : (s.hasToken ? '暂无服务器返回' : '尚未填写') },
+      tx: { filled: !!(s.txUrl && s.txUser && s.hasTxPass), ok: !!s.txOk, msg: s.txMsg || (s.txUrl ? '尚未测试连接' : '尚未填写') },
+      bridge: { filled: !!s.hasBridgeKey, msg: s.hasBridgeKey ? '暂无服务器返回数据' : '尚未填写' },
+    });
+  }
+  window.__kkSyncCred = syncCred;
 
   // 令牌卡片动效：展开/缩小到顶栏提醒按钮 + 按钮动效
   (function(){ if(document.getElementById('kkTokenStyle'))return; var st=document.createElement('style'); st.id='kkTokenStyle'; st.textContent=
@@ -295,6 +308,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
       var dir = await window.kkDesktop.kookDirectory();
       if (!dir || !dir.length) throw new Error('没读到服务器名单，机器人可能还没加入服务器');
       connected = true;
+      if (window.kkDesktop.settingsStatus) window.kkDesktop.settingsStatus().then(syncCred).catch(function () {});
       if (window.__kkBridge) window.__kkBridge.applyReal({ directory: dir, talk: { guildId: '5838815943523915', channelId: talkChannel } });
       await refreshTalk();
       var bar = document.getElementById('kkTokenBar'); if (bar) bar.remove(); var rb = document.getElementById('kkTokenRemind'); if (rb) rb.remove();
@@ -302,6 +316,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
       return true;
     } catch (e) {
       connected = false;
+      if (window.__kkBridge && window.__kkBridge.setCredStatus) window.__kkBridge.setCredStatus({ token: { ok: false, msg: '连接失败：' + String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': Error: /, '') } });
       tokenBar('连接失败：' + String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': Error: /, ''));
       return false;
     }
@@ -385,8 +400,12 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
   // txAdmin 测试登录走真实接口（填写即连接：验证并加密保存）
   window.__kkTxTest = async function (url, user, pass) {
     var r = await window.kkDesktop.settingsSave({ txUrl: url, txUser: user, txPass: pass });
-    if (window.__kkBridge) window.__kkBridge.setTx(r.txUrl, r.txUser, !!(r.tx && r.tx.ok));
+    syncCred(r.status);
     return r.tx || { ok: false, message: '未返回测试结果' };
+  };
+  // 在线页生成新密钥也写回同一份共用存储，齿轮设置立刻同步
+  window.__kkSaveBridge = async function (key) {
+    try { var r = await window.kkDesktop.settingsSave({ bridgeKey: key }); syncCred(r.status); } catch (e) { toast('密钥保存失败：' + ((e && e.message) || e)); }
   };
   hook('briefNow', async function () {
     var t = window.__kkBridge.briefTarget();
@@ -466,9 +485,36 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     });
     var settingsDirty = false; // 已填写未保存时，重新打开设置不覆盖已填内容
     panel.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', function () { settingsDirty = true; }); });
+    var credEditing = {};
+    function paintCredSections(s) {
+      // 已填过的凭据在设置里也只显示已连接/未连接，点「修改」才展开填写框
+      var filled = [!!s.hasToken, !!(s.txUrl && s.txUser && s.hasTxPass), !!s.hasBridgeKey];
+      var lines = [
+        s.hasToken ? (connected ? '已连接 · 已有服务器名单返回' : '未连接 · 暂无服务器返回') : '未填写',
+        filled[1] ? (s.txOk ? '已连接 · ' + (s.txMsg || '登录测试通过') : '未连接 · ' + (s.txMsg || '尚未测试连接')) : '未填写',
+        s.hasBridgeKey ? '已填写 ' + s.bridgeKeyMasked + ' · 连接状态看在线玩家页' : '未填写',
+      ];
+      panel.querySelectorAll('.kk-set-sec').forEach(function (sec, i) {
+        var showFields = !filled[i] || credEditing[i];
+        sec.querySelectorAll('label,.kk-field').forEach(function (el) { el.style.display = showFields ? '' : 'none'; });
+        var st = sec.querySelector('.kk-set-state');
+        if (st && filled[i] && !credEditing[i]) { st.textContent = lines[i]; st.className = 'kk-set-state' + (i === 2 || (i === 0 && connected) || (i === 1 && s.txOk) ? ' ok' : ' bad'); }
+        var btn = sec.querySelector('.kk-cred-edit');
+        if (!btn) {
+          btn = document.createElement('button'); btn.type = 'button'; btn.className = 'kk-eye kk-cred-edit';
+          btn.style.cssText = 'width:auto;padding:8px 16px;margin-top:9px';
+          btn.onclick = function () { credEditing[i] = true; paintCredSections(s); };
+          sec.appendChild(btn);
+        }
+        btn.textContent = credEditing[i] ? '正在修改（保存后生效）' : '修改';
+        btn.style.display = filled[i] ? '' : 'none';
+        btn.disabled = !!credEditing[i];
+      });
+    }
     function openPanel() {
-      mask.classList.add('on'); panel.classList.add('on');
+      mask.classList.add('on'); panel.classList.add('on'); credEditing = {};
       window.kkDesktop.settingsStatus().then(function (s) {
+        if (window.__kkSyncCred) window.__kkSyncCred(s);
         if (!settingsDirty) { // 已填未保存不覆盖；未改动才回填已保存值
           $id('kkSetTxUrl').value = s.txUrl || '';   // 链接不隐藏
           $id('kkSetTxUser').value = s.txUser || ''; // 用户名不隐藏
@@ -479,6 +525,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
         setState('kkSetTokenState', s.hasToken ? '已保存机器人令牌' : '尚未填写机器人令牌', s.hasToken);
         setState('kkSetBridgeState', s.hasBridgeKey ? '已保存服务端读取密钥 ' + s.bridgeKeyMasked : '尚未填写服务端读取密钥', s.hasBridgeKey);
         setState('kkSetState', s.encrypted ? '本机加密存储已开启' : '注意：本机加密不可用，将明文存本机', s.encrypted);
+        paintCredSections(s);
       }).catch(function () {});
     }
     function closePanel() { mask.classList.remove('on'); panel.classList.remove('on'); }
@@ -500,10 +547,8 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
         if (r.token) setState('kkSetTokenState', r.token.message, r.token.ok);
         if (r.tx) setState('kkSetTxState', r.tx.message, r.tx.ok);
         if (r.bridge) setState('kkSetBridgeState', r.bridge.message, r.bridge.ok);
-        if (window.__kkBridge) {
-          if (r.bridgeKey) window.__kkBridge.setBridgeKey(r.bridgeKey);
-          window.__kkBridge.setTx(r.txUrl, r.txUser, !!(r.tx && r.tx.ok));
-        }
+        if (window.__kkSyncCred) window.__kkSyncCred(r.status); // 任一处修改全应用同步
+        credEditing = {}; if (r.status) paintCredSections(r.status);
         ['kkSetToken', 'kkSetTxPass', 'kkSetBridge'].forEach(function (id) { var i = $id(id); i.value = ''; i.type = 'password'; });
         panel.querySelectorAll('[data-eye]').forEach(function (b) { b.textContent = '显示'; });
         settingsDirty = false;
@@ -517,6 +562,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     };
   })();
 
+  if (window.kkDesktop.settingsStatus) window.kkDesktop.settingsStatus().then(syncCred).catch(function () {});
   window.kkDesktop.kookStatus().then(function (st) {
     if (st.hasToken) connect(); else tokenBar();
   }).catch(tokenBar);
