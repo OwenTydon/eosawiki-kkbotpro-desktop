@@ -186,6 +186,19 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
   if (!window.kkDesktop || !window.kkDesktop.kookStatus) return;
   var cfgMsgId = '', talkChannel = '1221692995255066', refreshing = false, pending = false, connected = false;
   function toast(m) { if (window.__kkBridge && window.__kkBridge.toast) window.__kkBridge.toast(m); }
+  // 凭据统一同步：齿轮设置与各功能页共用同一份本机加密存储，任一处填写/修改全应用同步；
+  // 已连接以真实返回为准（令牌看服务器名单、txAdmin 看登录测试、密钥看服务器返回数据）
+  function syncCred(s) {
+    if (!s || !window.__kkBridge) return;
+    if (s.bridgeKey) window.__kkBridge.setBridgeKey(s.bridgeKey);
+    window.__kkBridge.setTx(s.txUrl || '', s.txUser || '', !!s.txOk);
+    window.__kkBridge.setCredStatus({
+      token: { filled: !!s.hasToken, ok: connected, msg: connected ? '已有服务器名单返回' : (s.hasToken ? '暂无服务器返回' : '尚未填写') },
+      tx: { filled: !!(s.txUrl && s.txUser && s.hasTxPass), ok: !!s.txOk, msg: s.txMsg || (s.txUrl ? '尚未测试连接' : '尚未填写') },
+      bridge: { filled: !!s.hasBridgeKey, msg: s.hasBridgeKey ? '暂无服务器返回数据' : '尚未填写' },
+    });
+  }
+  window.__kkSyncCred = syncCred;
 
   // 令牌卡片动效：展开/缩小到顶栏提醒按钮 + 按钮动效
   (function(){ if(document.getElementById('kkTokenStyle'))return; var st=document.createElement('style'); st.id='kkTokenStyle'; st.textContent=
@@ -295,6 +308,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
       var dir = await window.kkDesktop.kookDirectory();
       if (!dir || !dir.length) throw new Error('没读到服务器名单，机器人可能还没加入服务器');
       connected = true;
+      if (window.kkDesktop.settingsStatus) window.kkDesktop.settingsStatus().then(syncCred).catch(function () {});
       if (window.__kkBridge) window.__kkBridge.applyReal({ directory: dir, talk: { guildId: '5838815943523915', channelId: talkChannel } });
       await refreshTalk();
       var bar = document.getElementById('kkTokenBar'); if (bar) bar.remove(); var rb = document.getElementById('kkTokenRemind'); if (rb) rb.remove();
@@ -302,6 +316,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
       return true;
     } catch (e) {
       connected = false;
+      if (window.__kkBridge && window.__kkBridge.setCredStatus) window.__kkBridge.setCredStatus({ token: { ok: false, msg: '连接失败：' + String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': Error: /, '') } });
       tokenBar('连接失败：' + String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': Error: /, ''));
       return false;
     }
@@ -311,10 +326,17 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
   });
   setInterval(refreshTalk, 15000); // 兜底，正常靠长连接事件
   // 桌面只传指令：发送类动作写成指令进 Talk，服务器机器人执行发送，桌面不直发目标频道
-  async function sendCmd(action, payload) {
+  async function sendCmd(action, payload, rec) {
     var cmd = { id: 'cmd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10),
       at: Math.floor(Date.now() / 1000), action: action, payload: payload };
-    await window.kkDesktop.kookCommand(cmd, talkChannel);
+    // 点发送立即生成本地记录（已下发/时间/目标/标题）并落盘，服务器回传后再更新为已发送
+    if (rec && window.__kkBridge.addCmdRecord) window.__kkBridge.addCmdRecord(Object.assign({ id: cmd.id, at: Date.now() }, rec));
+    try {
+      await window.kkDesktop.kookCommand(cmd, talkChannel);
+    } catch (e) {
+      if (rec && window.__kkBridge.failCmdRecord) window.__kkBridge.failCmdRecord(cmd.id, String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': Error: /, ''));
+      throw e;
+    }
     return cmd;
   }
   async function publish() {
@@ -345,9 +367,24 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     if (s.atAll) s.body = '(met)all(met) ' + (s.body || '');
     var card = [{ type: 'card', theme: 'secondary', color: s.color || '#22c98d', size: 'lg', modules: [] }];
     if (s.title) card[0].modules.push({ type: 'header', text: { type: 'plain-text', content: s.title } });
-    if (s.body) card[0].modules.push({ type: 'section', text: { type: 'kmarkdown', content: s.body } });
+    // 段落配图：先上传到 KOOK 拿到真实地址再组卡，预览有图真发必有图；上传失败整条不发、草稿保留
+    var segs = (s.segments && s.segments.length) ? s.segments : [{ text: s.body || '', pos: 'right', image: null }];
+    for (var si = 0; si < segs.length; si++) {
+      var seg = segs[si], imgUrl = '';
+      if (seg.image) {
+        if (!seg.image.dataUrl) throw new Error('第 ' + (si + 1) + ' 段图片还没读完，稍等两秒再发');
+        imgUrl = await window.kkDesktop.kookUploadImage(seg.image.dataUrl, seg.image.name);
+      }
+      var mod = { type: 'section', text: { type: 'kmarkdown', content: seg.text || ' ' } };
+      if (imgUrl && seg.pos === 'top') card[0].modules.push({ type: 'container', elements: [{ type: 'image', src: imgUrl }] });
+      if (imgUrl && (seg.pos === 'right' || seg.pos === 'left40')) mod.accessory = { type: 'image', src: imgUrl, size: 'lg', mode: seg.pos === 'right' ? 'right' : 'left' };
+      if (seg.text || imgUrl) card[0].modules.push(mod);
+      if (imgUrl && seg.pos === 'bottom') card[0].modules.push({ type: 'container', elements: [{ type: 'image', src: imgUrl }] });
+    }
     if (s.footer) card[0].modules.push({ type: 'context', elements: [{ type: 'kmarkdown', content: s.footer }] });
-    await sendCmd('send_message', { channelId: s.channelId, type: 10, content: JSON.stringify(card) });
+    await sendCmd('send_message', { channelId: s.channelId, type: 10, content: JSON.stringify(card) },
+      { kind: 'send', guildId: s.guildId, channelId: s.channelId, title: s.title || '发送中心消息' });
+    if (window.__kkBridge.clearSendDraft) window.__kkBridge.clearSendDraft(); // 下发成功不保留草稿；失败抛错不清空
     toast('指令已下发，服务器机器人发送到所选频道');
   });
   hook('briefSave', async function () { await publish(); toast('简报任务已真实下发，机器人秒级收到'); });
@@ -362,7 +399,8 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     if (!bc.channelId) { toast('先在播报设置里选择发送频道'); return; }
     var title = (document.getElementById('cardTitle') || {}).textContent || '在线状态';
     var body = (document.getElementById('cardBody') || {}).innerText || '暂无玩家在线';
-    await sendCmd('send_status_card', { channelId: bc.channelId, title: title, body: body });
+    await sendCmd('send_status_card', { channelId: bc.channelId, title: title, body: body },
+      { kind: 'status', guildId: bc.guildId, channelId: bc.channelId, title: '状态卡 · ' + title });
     toast('指令已下发，服务器机器人发送状态卡');
   });
   // Talk 频道切换：界面选好后同步到适配层，后续同步/下发都走新频道
@@ -375,15 +413,22 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
   // txAdmin 测试登录走真实接口（填写即连接：验证并加密保存）
   window.__kkTxTest = async function (url, user, pass) {
     var r = await window.kkDesktop.settingsSave({ txUrl: url, txUser: user, txPass: pass });
-    if (window.__kkBridge) window.__kkBridge.setTx(r.txUrl, r.txUser, !!(r.tx && r.tx.ok));
+    syncCred(r.status);
     return r.tx || { ok: false, message: '未返回测试结果' };
+  };
+  // 在线页生成新密钥也写回同一份共用存储，齿轮设置立刻同步
+  window.__kkSaveBridge = async function (key) {
+    try { var r = await window.kkDesktop.settingsSave({ bridgeKey: key }); syncCred(r.status); } catch (e) { toast('密钥保存失败：' + ((e && e.message) || e)); }
   };
   hook('briefNow', async function () {
     var t = window.__kkBridge.briefTarget();
     var txt = window.__kkBridge.briefPreviewText();
-    if (!t.channelId || !txt) { toast('简报目标或内容为空'); return; }
-    await sendCmd('send_briefing_now', { channelId: t.channelId, roleId: t.roleId || '', text: txt });
-    toast('指令已下发，服务器机器人发送简报');
+    if (!t.pool) { toast('立即发送被拦截：巡逻池 0 区，先上传识别规划图并确认生效'); return; }
+    if (!t.channelId) { toast('立即发送失败：当前任务还没选目标频道（保存成功不等于已发送）'); return; }
+    if (!txt || !txt.trim()) { toast('立即发送失败：简报预览内容为空，未下发'); return; }
+    await sendCmd('send_briefing_now', { channelId: t.channelId, atMode: t.atMode || 'none', roleId: t.atMode === 'role' ? (t.roleId || '') : '', imageUrl: t.mapUrl || '', text: txt },
+      { kind: 'brief', guildId: t.guildId, channelId: t.channelId, title: '立即简报' + (t.name ? ' · ' + t.name : '') });
+    toast('立即简报指令已下发到当前任务频道，记录已生成，等服务器回传已发送');
   });
   // ===== 右上角齿轮设置：令牌 / txAdmin / 服务端密钥，加密存本机，填写即连接 =====
   (function initSettings() {
@@ -456,9 +501,36 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     });
     var settingsDirty = false; // 已填写未保存时，重新打开设置不覆盖已填内容
     panel.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', function () { settingsDirty = true; }); });
+    var credEditing = {};
+    function paintCredSections(s) {
+      // 已填过的凭据在设置里也只显示已连接/未连接，点「修改」才展开填写框
+      var filled = [!!s.hasToken, !!(s.txUrl && s.txUser && s.hasTxPass), !!s.hasBridgeKey];
+      var lines = [
+        s.hasToken ? (connected ? '已连接 · 已有服务器名单返回' : '未连接 · 暂无服务器返回') : '未填写',
+        filled[1] ? (s.txOk ? '已连接 · ' + (s.txMsg || '登录测试通过') : '未连接 · ' + (s.txMsg || '尚未测试连接')) : '未填写',
+        s.hasBridgeKey ? '已填写 ' + s.bridgeKeyMasked + ' · 连接状态看在线玩家页' : '未填写',
+      ];
+      panel.querySelectorAll('.kk-set-sec').forEach(function (sec, i) {
+        var showFields = !filled[i] || credEditing[i];
+        sec.querySelectorAll('label,.kk-field').forEach(function (el) { el.style.display = showFields ? '' : 'none'; });
+        var st = sec.querySelector('.kk-set-state');
+        if (st && filled[i] && !credEditing[i]) { st.textContent = lines[i]; st.className = 'kk-set-state' + (i === 2 || (i === 0 && connected) || (i === 1 && s.txOk) ? ' ok' : ' bad'); }
+        var btn = sec.querySelector('.kk-cred-edit');
+        if (!btn) {
+          btn = document.createElement('button'); btn.type = 'button'; btn.className = 'kk-eye kk-cred-edit';
+          btn.style.cssText = 'width:auto;padding:8px 16px;margin-top:9px';
+          btn.onclick = function () { credEditing[i] = true; paintCredSections(s); };
+          sec.appendChild(btn);
+        }
+        btn.textContent = credEditing[i] ? '正在修改（保存后生效）' : '修改';
+        btn.style.display = filled[i] ? '' : 'none';
+        btn.disabled = !!credEditing[i];
+      });
+    }
     function openPanel() {
-      mask.classList.add('on'); panel.classList.add('on');
+      mask.classList.add('on'); panel.classList.add('on'); credEditing = {};
       window.kkDesktop.settingsStatus().then(function (s) {
+        if (window.__kkSyncCred) window.__kkSyncCred(s);
         if (!settingsDirty) { // 已填未保存不覆盖；未改动才回填已保存值
           $id('kkSetTxUrl').value = s.txUrl || '';   // 链接不隐藏
           $id('kkSetTxUser').value = s.txUser || ''; // 用户名不隐藏
@@ -469,6 +541,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
         setState('kkSetTokenState', s.hasToken ? '已保存机器人令牌' : '尚未填写机器人令牌', s.hasToken);
         setState('kkSetBridgeState', s.hasBridgeKey ? '已保存服务端读取密钥 ' + s.bridgeKeyMasked : '尚未填写服务端读取密钥', s.hasBridgeKey);
         setState('kkSetState', s.encrypted ? '本机加密存储已开启' : '注意：本机加密不可用，将明文存本机', s.encrypted);
+        paintCredSections(s);
       }).catch(function () {});
     }
     function closePanel() { mask.classList.remove('on'); panel.classList.remove('on'); }
@@ -490,10 +563,8 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
         if (r.token) setState('kkSetTokenState', r.token.message, r.token.ok);
         if (r.tx) setState('kkSetTxState', r.tx.message, r.tx.ok);
         if (r.bridge) setState('kkSetBridgeState', r.bridge.message, r.bridge.ok);
-        if (window.__kkBridge) {
-          if (r.bridgeKey) window.__kkBridge.setBridgeKey(r.bridgeKey);
-          window.__kkBridge.setTx(r.txUrl, r.txUser, !!(r.tx && r.tx.ok));
-        }
+        if (window.__kkSyncCred) window.__kkSyncCred(r.status); // 任一处修改全应用同步
+        credEditing = {}; if (r.status) paintCredSections(r.status);
         ['kkSetToken', 'kkSetTxPass', 'kkSetBridge'].forEach(function (id) { var i = $id(id); i.value = ''; i.type = 'password'; });
         panel.querySelectorAll('[data-eye]').forEach(function (b) { b.textContent = '显示'; });
         settingsDirty = false;
@@ -507,6 +578,7 @@ sw.forEach(b=>b.addEventListener('click',()=>setTimeout(async()=>{try{const cfg=
     };
   })();
 
+  if (window.kkDesktop.settingsStatus) window.kkDesktop.settingsStatus().then(syncCred).catch(function () {});
   window.kkDesktop.kookStatus().then(function (st) {
     if (st.hasToken) connect(); else tokenBar();
   }).catch(tokenBar);

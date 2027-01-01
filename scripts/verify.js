@@ -41,7 +41,7 @@ if(!adapter.includes('kkTokenErr')||!adapter.includes('验证令牌中')){consol
 if(html.includes('talkChannel=d.talk?d.talk.channelId')){console.error('talkChannel corrupted to string');process.exit(1)}
 console.log('verify token connect ok');
 
-if(!html.includes('taskPauseBtn')||!html.includes('已暂停')||!html.includes('!t.paused')){console.error('brief pause missing');process.exit(1)}
+if(!html.includes('taskPauseSw')||!html.includes('已暂停')||!html.includes('!t.paused')){console.error('brief pause missing');process.exit(1)}
 console.log('verify brief pause ok');
 
 if(!html.includes('rec-sticky-group')||html.includes('.rec-card{position:sticky')){console.error('rec sticky group missing');process.exit(1)}
@@ -114,3 +114,29 @@ if(adapter.includes('kookSend')||main.includes('kook:send')||client.includes('as
 for(const k of ['FER_PANEL_CMD_V1','publishCommand','sendCmd','send_message','send_status_card','send_briefing_now']){
   if(!(adapter+main+client).includes(k)){console.error('panel cmd missing',k);process.exit(1)}}
 console.log('verify v0.1.8 desktop command-only ok');
+
+// 防回归 v0.1.9：发送记录本地生成落盘、回传更新、失败写原因、刷新不覆盖、重启保留；下发成功清草稿
+for(const k of ['kkCmdRecordsV1','kkCmdAdd','kkCmdApplyEvents','kkCmdFail','addCmdRecord','failCmdRecord','clearSendDraft','已下发，等待服务器发送','服务器已发送']){
+  if(!html.includes(k)){console.error('cmd record missing',k);process.exit(1)}}
+for(const k of ["kind: 'send'","kind: 'status'","kind: 'brief'",'clearSendDraft()']){
+  if(!adapter.includes(k)){console.error('cmd record hook missing',k);process.exit(1)}}
+if(!html.includes('renderPreview,renderSendRecords,renderBriefRecords')){console.error('records refresh rerender missing');process.exit(1)}
+console.log('verify v0.1.9 cmd records + clear draft ok');
+if(html.includes('#briefPreview .embed')||!html.includes('querySelector(".brief-prev")')){console.error('brief preview selector broken');process.exit(1)}
+console.log('verify brief preview text source ok');
+
+// 防回归 v0.1.9：凭据只填一次共用存储，另一边只显示已连接/未连接，状态以真实返回为准
+for(const k of ['kkCred={token','setCredStatus','renderCredStatus','已在设置中共用同一份凭据','txGoSettings','__kkSaveBridge']){
+  if(!html.includes(k)){console.error('cred unify missing',k);process.exit(1)}}
+for(const k of ['syncCred','paintCredSections','kk-cred-edit','__kkSaveBridge']){
+  if(!adapter.includes(k)){console.error('cred unify adapter missing',k);process.exit(1)}}
+if(!client.includes('txOk')||!client.includes('v.txMsg')){console.error('tx status persist missing');process.exit(1)}
+console.log('verify v0.1.9 credential unify ok');
+
+// 防回归 v0.1.9：审核记录全中文，字段缺失显示状态未知，界面不露 undefined/null/NaN
+for(const k of ['hist:',"历史记录","状态未知","stTag[r.st]||stTag.unknown",'st:stMap[r.status]||"unknown"','时间未知']){
+  if(!html.includes(k)){console.error('wl chinese status missing',k);process.exit(1)}}
+if(html.includes('stTag[r.st]+"</div>"')||html.includes('status:r.status==="passed"')){console.error('wl undefined mapping back');process.exit(1)}
+console.log('verify v0.1.9 wl chinese status ok');
+if(html.includes('id="taskPauseBtn"')||!html.includes('class="switch" id="taskPauseSw"')){console.error('pause switch missing');process.exit(1)}
+console.log('verify pause switch ok');
