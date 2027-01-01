@@ -3017,7 +3017,7 @@ var bcLocalAt=0;
 }catch(e){}})();
 function bcPersist(){try{localStorage.setItem("kkBcCfgV1",JSON.stringify({guildId:bcCfg.guildId,channelId:bcCfg.channelId,roleIds:bcCfg.roleIds,mode:bcCfg.mode,refreshMin:bcCfg.refreshMin,newMin:bcCfg.newMin,dailyStats:bcCfg.dailyStats,dirty:!!kkEdit.bc,at:bcLocalAt}))}catch(e){}}
 function bcMarkEdit(){kkMarkEdit("bc");bcLocalAt=Date.now();bcPersist()}
-var dailySw=bindSwitch("#dailySw",bcCfg.dailyStats,function(v){bcCfg.dailyStats=v;bcMarkEdit();toast(v?"当日统计已开启，保存播报设置后生效":"当日统计已关闭，保存播报设置后生效")});
+var dailySw=bindSwitch("#dailySw",bcCfg.dailyStats,function(v){bcCfg.dailyStats=v;bcMarkEdit();toast(v?"每日统计已开启：每天 00:00 发前一日累计，保存播报设置后下发服务器":"每日统计已关闭：00:00 不再发送，保存播报设置后下发服务器")});
 function renderBc(){
   if(DIRECTORY.length){
     var bg=DIRECTORY.filter(function(x){return x.id===bcCfg.guildId})[0];
