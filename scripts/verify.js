@@ -130,3 +130,9 @@ for(const k of ['syncCred','paintCredSections','kk-cred-edit','__kkSaveBridge'])
   if(!adapter.includes(k)){console.error('cred unify adapter missing',k);process.exit(1)}}
 if(!client.includes('txOk')||!client.includes('v.txMsg')){console.error('tx status persist missing');process.exit(1)}
 console.log('verify v0.1.9 credential unify ok');
+
+// 防回归 v0.1.9：审核记录全中文，字段缺失显示状态未知，界面不露 undefined/null/NaN
+for(const k of ['hist:',"历史记录","状态未知","stTag[r.st]||stTag.unknown",'st:stMap[r.status]||"unknown"','时间未知']){
+  if(!html.includes(k)){console.error('wl chinese status missing',k);process.exit(1)}}
+if(html.includes('stTag[r.st]+"</div>"')||html.includes('status:r.status==="passed"')){console.error('wl undefined mapping back');process.exit(1)}
+console.log('verify v0.1.9 wl chinese status ok');
