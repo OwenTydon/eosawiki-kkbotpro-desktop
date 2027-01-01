@@ -621,10 +621,11 @@ body.light .rec-card.is-stuck{box-shadow:0 22px 44px rgba(30,50,80,.24),0 0 0 1p
 .zone{position:relative;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;transition:.3s var(--spring);overflow:hidden}
 .zone:hover,.zone:focus-visible{transform:translateY(-3px) scale(1.02);border-color:var(--green);box-shadow:0 0 0 3px rgba(34,201,141,.16),0 14px 26px rgba(0,0,0,.24)}
 .zone .zc{font-size:22px;font-weight:900;line-height:1}
-.zone .zn{display:block;font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.4;transition:.3s var(--spring);word-break:break-word;overflow-wrap:anywhere;white-space:normal}
-.zone-grid-edit{grid-template-columns:repeat(auto-fill,minmax(196px,1fr));align-items:stretch}
+.zone .zn{display:block;font-size:12.5px;color:var(--sub);margin-top:5px;line-height:1.4;transition:.3s var(--spring);word-break:break-word;overflow-wrap:anywhere;white-space:normal}
+.zone-grid-edit{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));align-items:stretch}
 .zone-edit{display:flex;flex-direction:column;gap:8px;overflow:visible}
-.zone-edit .pz-name{width:100%;box-sizing:border-box;resize:vertical;min-height:52px;line-height:1.45;white-space:normal;word-break:break-word}
+.zone-edit .pz-name{width:100%;box-sizing:border-box;resize:none;overflow:hidden;scrollbar-width:none;min-height:72px;padding:10px 12px;font-size:14px;line-height:1.55;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
+.zone-edit .pz-name::-webkit-scrollbar{display:none;width:0;height:0}
 .zone-edit .pz-row{width:100%;box-sizing:border-box}
 .zone-edit .pz-part{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
 .zone-edit .pz-part button{width:100%;padding:8px 0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sub);cursor:pointer;font-weight:700}
@@ -2432,7 +2433,7 @@ function renderPending(){
     +'<div class="zone-grid zone-grid-edit">'+pendingMap.zones.map(function(z){
       var _cn=kkCleanZoneName(z.name),_manual=z.manualName||_cn.manual,_val=_manual?"":_cn.name;
       return '<div class="zone zone-edit"><span class="zc">'+z.id+'</span>'
-      +'<textarea class="inp pz-name" data-pz-name="'+z.id+'" rows="2" placeholder="'+(_manual?"待手动填写区名":"具体巡逻区名")+'" aria-label="'+z.id+'区具体巡逻区名">'+esc(_val)+'</textarea>'
+      +'<textarea class="inp pz-name" data-pz-name="'+z.id+'" rows="3" placeholder="'+(_manual?"待手动填写区名":"具体巡逻区名")+'" aria-label="'+z.id+'区具体巡逻区名">'+esc(_val)+'</textarea>'
       +'<div class="pz-part pz-row" data-pz-part="'+z.id+'" data-value="'+(z.part==="north"?"north":"south")+'" role="group" aria-label="'+z.id+'区南北">'
       +'<button type="button" data-pz-part-btn="north" class="'+(z.part==="north"?"on":"")+'">北部</button>'
       +'<button type="button" data-pz-part-btn="south" class="'+(z.part!=="north"?"on":"")+'">南部</button></div>'
