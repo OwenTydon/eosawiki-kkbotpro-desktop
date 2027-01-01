@@ -147,3 +147,6 @@ for(const k of ['character_name||p.role_name','fivemName:p.name','job_label||p.j
   if(!html.includes(k)){console.error('character name priority missing',k);process.exit(1)}}
 if(html.includes('name:p.name||p.role_name')){console.error('fivem name priority back');process.exit(1)}
 console.log('verify character name priority ok');
+for(const k of ['dailyStats:bcCfg.dailyStats','每天 00:00 把前日累计降序发到在线监测频道','昨日无玩家进服']){
+  if(!html.includes(k)){console.error('daily stats switch missing',k);process.exit(1)}}
+console.log('verify daily stats switch publish ok');
